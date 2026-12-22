@@ -187,9 +187,9 @@ function occasion(d) {
 /* ---------------- app shell ---------------- */
 var TABS = {
   marketing: [['today', 'Today'], ['km', 'KM'], ['refer', 'Refer'], ['wishes', 'Wishes'], ['week', 'My week']],
-  supervisor: [['team', 'Team today'], ['today', 'Today'], ['masters', 'Masters'], ['wishes', 'Wishes'], ['refer', 'Refer']],
-  admin: [['team', 'Team today'], ['masters', 'Masters'], ['wishes', 'Wishes'], ['people', 'Team'], ['refer', 'Refer']],
-  reception: [['refer', 'Refer'], ['info', 'Coming next']]
+  supervisor: [['team', 'Team today'], ['inbox', 'Referrals'], ['today', 'Today'], ['masters', 'Masters'], ['wishes', 'Wishes']],
+  admin: [['team', 'Team today'], ['inbox', 'Referrals'], ['masters', 'Masters'], ['wishes', 'Wishes'], ['people', 'Team']],
+  reception: [['inbox', 'Referrals'], ['refer', 'Walk-in']]
 };
 function startApp() {
   var tabs = TABS[S.user.role] || TABS.marketing;
@@ -204,7 +204,7 @@ function startApp() {
 function go(k) {
   S.tab = k;
   Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) { b.className = b.getAttribute('data-k') === k ? 'on' : ''; });
-  ({ today: viewToday, km: viewKM, refer: viewRefer, week: viewWeek, team: viewTeam, people: viewPeople, info: viewInfo, masters: viewMasters, wishes: viewWishes }[k] || viewToday)();
+  ({ today: viewToday, km: viewKM, refer: viewRefer, week: viewWeek, team: viewTeam, people: viewPeople, info: viewInfo, masters: viewMasters, wishes: viewWishes, inbox: viewInbox }[k] || viewToday)();
   window.scrollTo(0, 0);
   if (S.boot && Date.now() - (S.boot.loadedAt || 0) > 10 * 60000 && navigator.onLine) loadBoot().then(function () { if (S.tab === k && (k === 'today' || k === 'km')) go(k); }).catch(function () {});
 }
@@ -501,7 +501,7 @@ function viewWeek() {
       w.days.map(function (d) { return '<tr><td>' + dayName(d.day) + ' ' + dm(d.day) + '</td><td>' + d.met + '</td><td>' + d.not_met + '</td><td>' + (d.no_gps ? '<span class="pill amber">' + d.no_gps + '</span>' : '0') + '</td></tr>'; }).join('') + '</table>' +
       (S.day.route_id ? '<div class="sub mt">' + due + ' doctors on today\'s route are due or overdue.</div>' : '') + '</div>' +
       '<div class="card"><h2>My referrals, last 30 days</h2>' + (w.referrals.length ? '<table><tr><th>Patient</th><th>Doctor</th><th>Status</th></tr>' +
-      w.referrals.map(function (r) { return '<tr><td>' + esc(r.name) + '<div class="small muted">' + dm(r.on) + '</div></td><td>' + esc(r.doctor) + '</td><td>' + esc(r.status) + '</td></tr>'; }).join('') + '</table>' : '<div class="sub">None yet.</div>') + '</div>';
+      w.referrals.map(function (r) { return '<tr onclick="openPatient(\'' + r.id + '\')" style="cursor:pointer"><td>' + esc(r.name) + '<div class="small muted">' + dm(r.on) + '</div></td><td>' + esc(r.doctor) + '</td><td>' + esc(r.status) + '</td></tr>'; }).join('') + '</table>' : '<div class="sub">None yet.</div>') + '</div>';
   }).catch(function (e) { v.innerHTML = '<div class="banner warn">' + esc(navigator.onLine ? e.message : 'You are offline. This page needs the network.') + '</div>'; });
 }
 
@@ -675,6 +675,65 @@ function saveDocObj(body, isNew, done) {
   });
 }
 function afterMasterChange() { viewMasters(S.mpart); loadBoot().catch(function () {}); }
+
+/* ---------------- REFERRALS INBOX (reception) ---------------- */
+function viewInbox() {
+  var br = (S.boot && S.boot.branches) || [];
+  S.iview = S.iview || 'open'; if (S.ibranch === undefined) S.ibranch = ls('cc2_ibranch') || '';
+  el('view').innerHTML = '<div class="card"><div class="row" style="align-items:center"><h2>Referrals</h2><div style="flex:0 0 auto"><button class="btn sm sec" onclick="go(\'refer\')">+ Walk-in</button></div></div>' +
+    '<div class="chips"><button class="chip' + (!S.ibranch ? ' on' : '') + '" onclick="setIB(\'\')">All branches</button>' + br.map(function (b) { return '<button class="chip' + (S.ibranch === b ? ' on' : '') + '" onclick="setIB(\'' + esc(b) + '\')">' + esc(b) + '</button>'; }).join('') + '</div>' +
+    '<div class="row mt"><input id="iq" placeholder="Search patient, mobile or doctor" value="' + esc(S.iq || '') + '"><select id="iv" style="flex:0 0 130px"><option value="open">Open only</option><option value="all"' + (S.iview === 'all' ? ' selected' : '') + '>All</option></select></div></div>' +
+    '<div id="ilist" class="center sub">Loading…</div>';
+  var t; el('iq').addEventListener('input', function () { S.iq = this.value; clearTimeout(t); t = setTimeout(loadInbox, 400); });
+  el('iv').onchange = function () { S.iview = this.value; loadInbox(); };
+  loadInbox();
+}
+function setIB(b) { S.ibranch = b; ls('cc2_ibranch', b); viewInbox(); }
+function loadInbox() {
+  api('inbox', { branch: S.ibranch, view: S.iview, q: S.iq || '' }).then(function (r) {
+    var box = el('ilist'); if (!box) return; box.className = '';
+    var waiting = r.rows.filter(function (x) { return x.idle_days >= 2 && (x.status === 'New' || x.status === 'Contacted'); }).length;
+    box.innerHTML = '<div class="sub" style="margin:4px 2px">' + r.total + (S.iview === 'open' ? ' open' : '') + ' referrals' + (waiting ? ' · <b style="color:var(--amber)">' + waiting + ' with no update for 2+ days</b>' : '') + '</div>' +
+      (r.rows.map(function (x) {
+        var tone = x.status === 'New' ? 'red' : x.status === 'Arrived' || x.status === 'Under Treatment' ? 'teal' : x.status === 'Completed/Billed' ? 'green' : r.exits.indexOf(x.status) >= 0 ? '' : 'amber';
+        return '<div class="card" style="cursor:pointer" onclick="openPatient(\'' + x.id + '\')"><div class="row" style="align-items:flex-start"><div><h3>' + esc(x.name) + '</h3><div class="sub">' + esc(x.phone) + ' · ' + esc(x.branch) + '</div></div>' +
+          '<div style="flex:0 0 auto;text-align:right"><span class="pill ' + tone + '">' + esc(x.status) + '</span></div></div>' +
+          '<div class="small mt">' + (x.linked ? 'From ' + esc(x.doctor) : '<span style="color:var(--amber)">Doctor not linked: ' + esc(x.doctor_raw || 'no name') + '</span>') + '</div>' +
+          (x.reason ? '<div class="small muted">' + esc(x.reason) + '</div>' : '') +
+          '<div class="small muted mt">' + dm(x.on.slice(0, 10)) + ' ' + x.on.slice(11, 16) + ' · ' + esc(x.by) + (x.billed ? ' · billed ₹' + Number(x.billed).toLocaleString('en-IN') : '') +
+          (x.idle_days >= 2 && (x.status === 'New' || x.status === 'Contacted') ? ' · <b style="color:var(--amber)">no update for ' + x.idle_days + ' days</b>' : '') + '</div></div>';
+      }).join('') || '<div class="card sub center">No referrals here.</div>');
+  }).catch(function (e) { var b = el('ilist'); if (b) b.innerHTML = '<div class="banner warn">' + esc(e.message === 'Unknown action.' ? 'The script in the Google Sheet needs the latest Code.gs for this screen.' : e.message) + '</div>'; });
+}
+function openPatient(id) {
+  modal('<div class="center sub">Loading…</div>');
+  api('patient', { patient_id: id }).then(function (p) {
+    var canStatus = S.user.role !== 'marketing';
+    var total = p.bills.reduce(function (a, b) { return a + b.amount; }, 0);
+    modal('<h2>' + esc(p.name) + '</h2><div class="sub"><a href="tel:+91' + esc(p.phone) + '">' + esc(p.phone) + '</a> · ' + esc(p.branch) + ' · referred ' + dm(p.on.slice(0, 10)) + ' by ' + esc(p.by) + '</div>' +
+      (p.reason ? '<div class="banner info mt">' + esc(p.reason) + '</div>' : '') +
+      '<div class="mt"><b>Doctor:</b> ' + (p.doctor ? esc(p.doctor) : '<span style="color:var(--amber)">not linked</span> (typed as "' + esc(p.doctor_raw || '') + '"' + (p.doctor_phone_raw ? ', ' + esc(p.doctor_phone_raw) : '') + ')') + '</div>' +
+      (!p.doctor && canStatus ? '<label>Link to a doctor in the list</label><input id="ld" placeholder="Type 2 letters of the name or the mobile"><div id="ldl"></div>' : '') +
+      (canStatus ? '<label>Status</label><div class="chips" style="flex-wrap:wrap">' + p.pipeline.concat(p.exits).map(function (st) {
+        return '<button class="chip' + (st === p.status ? ' on' : '') + '" onclick="setPStatus(\'' + p.id + '\',\'' + esc(st) + '\')">' + esc(st) + '</button>'; }).join('') + '</div>' : '<div class="mt"><b>Status:</b> ' + esc(p.status) + '</div>') +
+      '<label>Bills' + (total ? ' · total ₹' + total.toLocaleString('en-IN') : '') + '</label>' +
+      (p.bills.length ? '<table>' + p.bills.map(function (b) { return '<tr><td>' + dm(b.date) + '</td><td>' + esc(b.service || '') + '</td><td>₹' + b.amount.toLocaleString('en-IN') + '</td><td class="small muted">' + esc(b.by) + '</td></tr>'; }).join('') + '</table>' : '<div class="sub">No bill yet.</div>') +
+      '<div class="row mt"><input id="ba" inputmode="numeric" placeholder="Amount ₹"><input id="bs" placeholder="For (e.g. TLH, ANC)"></div><button class="btn sec mt" onclick="addPBill(\'' + p.id + '\')">Add bill</button>' +
+      '<details class="mt"><summary class="small">History</summary><table>' + p.history.map(function (h) { return '<tr><td>' + dm(h.at.slice(0, 10)) + ' ' + h.at.slice(11, 16) + '</td><td>' + esc(h.to) + '</td><td class="small muted">' + esc(h.by) + '</td></tr>'; }).join('') + '</table></details>');
+    if (el('ld')) el('ld').addEventListener('input', function () {
+      var q = this.value.trim().toLowerCase();
+      el('ldl').innerHTML = q.length < 2 ? '' : doctors().filter(function (d) { return (d.name + ' ' + d.phone).toLowerCase().indexOf(q) >= 0; }).slice(0, 8)
+        .map(function (d) { return '<div class="doc" onclick="linkPDoc(\'' + p.id + '\',\'' + d.id + '\')"><div><div class="n">' + esc(d.name) + '</div><div class="m">' + esc([d.phone, d.location].filter(Boolean).join(' · ')) + '</div></div><span class="pill teal">Link</span></div>'; }).join('') ||
+        '<div class="sub">No doctor matches. An admin can add the doctor in Masters first.</div>';
+    });
+  }).catch(function (e) { closeModal(); toast(e.message, true); });
+}
+function setPStatus(id, st) { api('setStatus', { patient_id: id, status: st }).then(function () { toast('Status: ' + st); openPatient(id); if (S.tab === 'inbox') loadInbox(); }).catch(function (e) { toast(e.message, true); }); }
+function linkPDoc(id, docId) { api('linkDoctor', { patient_id: id, doctor_id: docId }).then(function (r) { toast('Linked to ' + r.doctor); openPatient(id); if (S.tab === 'inbox') loadInbox(); }).catch(function (e) { toast(e.message, true); }); }
+function addPBill(id) {
+  var a = el('ba').value; if (!Number(String(a).replace(/[^\d.]/g, ''))) return toast('Enter the bill amount', true);
+  api('addBill', { patient_id: id, amount: a, service: el('bs').value }).then(function (r) { toast('Bill added · total ₹' + Number(r.total).toLocaleString('en-IN')); openPatient(id); if (S.tab === 'inbox') loadInbox(); }).catch(function (e) { toast(e.message, true); });
+}
 
 function viewInfo() { el('view').innerHTML = '<div class="card"><h2>Coming next</h2><div class="sub">The referral inbox for reception comes in the next phase. Until then, use Refer to log a walk-in referral.</div></div>'; }
 
