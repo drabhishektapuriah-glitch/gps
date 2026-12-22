@@ -306,6 +306,11 @@ function viewToday() {
   if (S.day.date !== today()) S.day = { date: today(), route_id: '' };
   var r = routeById(S.day.route_id);
   var h = '<div id="qbox">' + queueBox() + '</div>';
+  if (!routes.length || !doctors().length) {
+    v.innerHTML = h + '<div class="card"><h2>No doctors or routes yet</h2><div class="sub">The doctor and route lists have not been copied into the new sheet yet. Ask the admin to do it, then tap Refresh.</div>' +
+      '<button class="btn mt" onclick="refreshBoot()">Refresh</button></div>';
+    return;
+  }
   h += '<div class="card"><div class="row" style="align-items:center"><div><h2>' + dayName(today()) + ', ' + dm(today()) + '</h2><div class="sub">' +
     (r ? 'Route ' + esc(r.route_no) + (r.route_name ? ' · ' + esc(r.route_name) : '') : 'Pick today\'s route') + '</div></div>' +
     (r ? '<div style="flex:0 0 auto"><button class="btn sm ghost" onclick="pickRoute()">Change</button></div>' : '') + '</div>' +
@@ -329,6 +334,11 @@ function drawList() {
       var d = x.d;
       return '<div class="doc" onclick="openVisit(\'' + d.id + '\')"><div><div class="n">' + esc(d.name) + '</div><div class="m">' + esc([d.clinic, d.location].filter(Boolean).join(' · ')) + ' ' + occasion(d) + '</div></div><div>' + x.s.pill + '</div></div>';
     }).join('') : '<div class="sub center">No doctors found.</div>');
+}
+function refreshBoot() {
+  if (!navigator.onLine) return toast('You are offline', true);
+  toast('Refreshing…');
+  loadBoot().then(function () { toast('Up to date'); go(S.tab); }).catch(function (e) { toast(e.message, true); });
 }
 function setRoute(id) { S.day = { date: today(), route_id: id }; ls(LS.day, S.day); closeModal(); viewToday(); }
 function pickRoute() {
@@ -365,19 +375,50 @@ function saveVisit(id, outcome, reason) {
 }
 
 function newDoctor() {
+  saveDoctor.sure = false;
   var routes = (S.boot && S.boot.routes) || [];
   modal('<h2>Add a new doctor</h2><label>Name</label><input id="nd_n" placeholder="Dr …">' +
-    '<label>Mobile</label><input id="nd_p" inputmode="numeric" maxlength="14" placeholder="10-digit mobile">' +
+    '<div class="sub">Search first, so the same doctor is not added twice under another spelling.</div>' +
+    '<label>Mobile (needed)</label><input id="nd_p" inputmode="numeric" maxlength="14" placeholder="10-digit mobile">' +
     '<label>Clinic or hospital</label><input id="nd_c"><label>Area</label><input id="nd_l">' +
     '<label>Route</label><select id="nd_r"><option value="">No route</option>' + routes.map(function (r) { return '<option value="' + r.route_id + '"' + (r.route_id === S.day.route_id ? ' selected' : '') + '>Route ' + esc(r.route_no) + ' ' + esc(r.route_name || '') + '</option>'; }).join('') + '</select>' +
     '<button class="btn mt" onclick="saveDoctor()">Save doctor</button>');
 }
+/** Doctors whose names look like the same person (spelling slips, "Dr" or initials). */
+function normName(n) { return String(n || '').toLowerCase().replace(/\bdr\.?\b/g, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function editDist(a, b) {
+  if (Math.abs(a.length - b.length) > 3) return 9;
+  var prev = []; for (var j = 0; j <= b.length; j++) prev[j] = j;
+  for (var i = 1; i <= a.length; i++) { var cur = [i]; for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[b.length];
+}
+function similarDoctors(name) {
+  var n = normName(name); var flat = n.replace(/ /g, ''); if (flat.length < 3) return [];
+  var words = n.split(' ').filter(function (w) { return w.length > 2; });
+  return doctors().filter(function (d) {
+    var m = normName(d.name), mf = m.replace(/ /g, '');
+    if (mf === flat || (flat.length >= 6 && editDist(mf, flat) <= 2)) return true;
+    var mw = m.split(' ').filter(function (w) { return w.length > 2; });
+    var shared = words.filter(function (w) { return mw.some(function (x) { return x === w || (w.length > 4 && editDist(x, w) <= 1); }); }).length;
+    return words.length >= 2 && shared >= 2;
+  }).slice(0, 5);
+}
 function saveDoctor() {
   var name = el('nd_n').value.trim(), phone = el('nd_p').value.replace(/\D/g, '').slice(-10);
   if (!name) return toast('Enter the doctor\'s name', true);
-  if (phone && !validPhone(phone)) return toast('That doesn\'t look like a real mobile number', true);
+  if (!validPhone(phone)) return toast('Enter the doctor\'s real 10-digit mobile number', true);
   var same = phone && doctors().filter(function (d) { return d.phone === phone; })[0];
   if (same) { closeModal(); toast('This number belongs to ' + same.name, true); return openVisit(same.id); }
+  var alike = similarDoctors(name);
+  if (alike.length && !saveDoctor.sure) {
+    var box = el('nd_like') || (function () { var d = document.createElement('div'); d.id = 'nd_like'; el('mbody').appendChild(d); return d; })();
+    box.innerHTML = '<div class="banner warn mt"><b>Is it one of these doctors?</b>' + alike.map(function (d) {
+      return '<div class="doc" onclick="closeModal();openVisit(\'' + d.id + '\')"><div><div class="n">' + esc(d.name) + '</div><div class="m">' + esc([d.phone, d.location].filter(Boolean).join(' · ')) + '</div></div><span class="pill teal">Pick</span></div>';
+    }).join('') + '<button class="btn sm ghost mt" onclick="saveDoctor.sure=true;saveDoctor()">No, this is a different doctor</button></div>';
+    if (box.scrollIntoView) box.scrollIntoView();
+    return;
+  }
+  saveDoctor.sure = false;
   var id = 'D-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
   var r = routeById(el('nd_r').value);
   enqueue({ kind: 'doctor', client_id: cid('d'), doctor_id: id, name: name, phone: phone, clinic: el('nd_c').value, location: el('nd_l').value, route_id: r ? r.route_id : '', branch: r ? r.branch : '' });
@@ -428,7 +469,7 @@ function saveKM(type) {
 function viewRefer() {
   var d = doctorById(S.lastDoc); var br = (S.boot && S.boot.branches) || [];
   el('view').innerHTML = '<div id="qbox">' + queueBox() + '</div><div class="card"><h2>Refer a patient</h2><div class="sub">Reception sees this as a new referral.</div>' +
-    '<label>Referring doctor</label><input id="rd" placeholder="Type the doctor\'s name" value="' + esc(d ? d.name : '') + '" data-id="' + (d ? d.id : '') + '"><div id="rdl"></div>' +
+    '<label>Referring doctor</label><div class="sub">Pick from the doctor list. A name that is not on the list can\'t be saved.</div><input id="rd" placeholder="Type 2 letters of the name or the mobile" value="' + esc(d ? d.name : '') + '" data-id="' + (d ? d.id : '') + '"><div id="rdl"></div>' +
     '<label>Patient name</label><input id="rn"><label>Patient mobile</label><input id="rp" inputmode="numeric" maxlength="14" placeholder="The patient\'s own 10-digit number">' +
     '<label>Branch</label><select id="rb">' + br.map(function (b) { return '<option' + (d && d.branch === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>' +
     '<label>Reason or note</label><textarea id="rr" placeholder="For ANC, IVF, TLH, when she will come…"></textarea>' +
@@ -436,13 +477,13 @@ function viewRefer() {
   el('rd').addEventListener('input', function () {
     this.setAttribute('data-id', ''); var q = this.value.trim().toLowerCase();
     el('rdl').innerHTML = q.length < 2 ? '' : doctors().filter(function (x) { return (x.name + ' ' + x.phone).toLowerCase().indexOf(q) >= 0; }).slice(0, 8)
-      .map(function (x) { return '<div class="doc" onclick="pickReferDoc(\'' + x.id + '\')"><div class="n">' + esc(x.name) + '</div><div class="m">' + esc(x.location || '') + '</div></div>'; }).join('');
+      .map(function (x) { return '<div class="doc" onclick="pickReferDoc(\'' + x.id + '\')"><div class="n">' + esc(x.name) + '</div><div class="m">' + esc(x.location || '') + '</div></div>'; }).join('') || '<div class="sub">No doctor on the list matches. Add the doctor from Today first, then refer.</div>';
   });
 }
 function pickReferDoc(id) { var d = doctorById(id); el('rd').value = d.name; el('rd').setAttribute('data-id', id); el('rdl').innerHTML = ''; if (d.branch) el('rb').value = d.branch; }
 function saveReferral() {
   var docId = el('rd').getAttribute('data-id'); var name = el('rn').value.trim(); var phone = el('rp').value.replace(/\D/g, '').slice(-10);
-  if (!docId) return toast('Pick the doctor from the list', true);
+  if (!docId || !doctorById(docId)) return toast('Pick the doctor from the list. Only doctors already in the list can be used.', true);
   if (!name) return toast('Enter the patient\'s name', true);
   if (!validPhone(phone)) return toast('Please enter the patient\'s real mobile number', true);
   enqueue({ kind: 'referral', client_id: cid('r'), doctor_id: docId, patient_name: name, patient_phone: phone, branch: el('rb').value, reason: el('rr').value, at: istNow() });
@@ -467,7 +508,8 @@ function viewWeek() {
 /* ---------------- ADMIN: TEAM TODAY ---------------- */
 function viewTeam(date) {
   var v = el('view'); var day = date || today();
-  v.innerHTML = '<div class="card"><div class="row" style="align-items:center"><h2>Team on</h2><input type="date" id="td" value="' + day + '" style="flex:0 0 170px"></div></div><div id="tbody" class="card center sub">Loading…</div>';
+  v.innerHTML = (S.boot && !doctors().length ? '<div class="banner err"><b>No doctors or routes in the new sheet yet.</b><br>In the new Google Sheet, open the Referral tracker menu and tap "1. Set up tabs and copy doctors &amp; routes". Wait for the message that says how many doctors were copied, then tap <a href="#" onclick="refreshBoot();return false">Refresh</a>.</div>' : '') +
+    '<div class="card"><div class="row" style="align-items:center"><h2>Team on</h2><input type="date" id="td" value="' + day + '" style="flex:0 0 170px"></div></div><div id="tbody" class="card center sub">Loading…</div>';
   el('td').onchange = function () { viewTeam(this.value); };
   api('teamDay', { date: day }).then(function (t) {
     el('tbody').className = '';

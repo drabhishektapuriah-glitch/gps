@@ -1,5 +1,5 @@
 /* Care & Cure Referrals: keeps the app opening without network. Data calls are never cached. */
-var CACHE = 'cc-ref-v2-1';
+var CACHE = 'cc-ref-v2-2';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
