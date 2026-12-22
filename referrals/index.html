@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Care &amp; Cure Referrals</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ink:#10302b;--ink2:#3c5750;--teal:#0f766e;--teal-d:#0b5a54;--teal-l:#e6f3f1;--bg:#f5f7f6;--line:#e2e8e6;--muted:#6b817b;
+  --amber:#b45309;--amber-l:#fdf3e7;--red:#b91c1c;--red-l:#fdecec;--green:#15803d;--green-l:#eafaef;--r:14px;
+  --shadow:0 1px 2px rgba(16,48,43,.06),0 8px 24px rgba(16,48,43,.05)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--teal);color:#fff;padding:12px 16px calc(12px);display:flex;justify-content:space-between;align-items:center}
+.top b{font-size:16px}.top small{opacity:.85;font-size:12px}
+.wrap{max-width:720px;margin:0 auto;padding:8px 14px 96px}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;border:0;background:none;padding:10px 4px 12px;font-size:12.5px;font-weight:650;color:var(--muted)}
+.nav button.on{color:var(--teal)}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0;box-shadow:var(--shadow)}
+h2{font-size:17px;margin:0 0 6px}h3{font-size:15px;margin:0}
+.sub{color:var(--muted);font-size:13px}
+label{display:block;font-size:12.5px;font-weight:650;color:var(--ink2);margin:12px 0 5px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:16px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--teal)}
+textarea{min-height:60px;resize:vertical}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:14px;font-weight:700;background:var(--teal);color:#fff;width:100%;cursor:pointer}
+.btn.sec{background:var(--teal-l);color:var(--teal-d)}.btn.ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink2)}
+.btn.warn{background:var(--amber-l);color:var(--amber)}.btn.sm{width:auto;padding:8px 12px;font-size:13px;border-radius:9px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.list .doc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.list .doc:last-child{border-bottom:0}
+.doc .n{font-weight:650}.doc .m{font-size:12.5px;color:var(--muted)}
+.pill{display:inline-block;white-space:nowrap;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#eef1f0;color:var(--muted)}
+.pill.red{background:var(--red-l);color:var(--red)}.pill.amber{background:var(--amber-l);color:var(--amber)}.pill.green{background:var(--green-l);color:var(--green)}.pill.teal{background:var(--teal-l);color:var(--teal-d)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px}
+.chip{flex:0 0 auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:650;font-size:14px;color:var(--ink2)}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.banner{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px}
+.banner.info{background:var(--teal-l);color:var(--teal-d)}.banner.warn{background:var(--amber-l);color:var(--amber)}.banner.err{background:var(--red-l);color:var(--red)}
+.modal{position:fixed;inset:0;background:rgba(16,48,43,.45);display:none;align-items:flex-end;z-index:100}
+.modal.show{display:flex}
+.sheet{background:#fff;width:100%;max-width:720px;margin:0 auto;border-radius:18px 18px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.grab{width:40px;height:4px;background:var(--line);border-radius:2px;margin:0 auto 10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:200;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1}.toast.err{background:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.stat{background:var(--bg);border-radius:10px;padding:8px;text-align:center}.stat .v{font-size:20px;font-weight:800}.stat .l{font-size:11.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}th{font-size:11.5px;color:var(--muted);text-transform:uppercase}
+.gps{font-size:13px;margin:8px 0;color:var(--muted)}.gps.ok{color:var(--green)}.gps.bad{color:var(--amber)}
+.center{text-align:center}.mt{margin-top:10px}.muted{color:var(--muted)}.small{font-size:12.5px}
+.login{max-width:380px;margin:12vh auto 0;padding:0 18px}
+.logo{width:64px;height:64px;border-radius:16px;margin:0 auto 12px;display:block}
+a{color:var(--teal)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal" id="modal"><div class="sheet"><div class="grab"></div><div id="mbody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================================================================
+   Care & Cure Referral Tracker v2 · phase 1 (marketing on the phone)
+   Talks to the Apps Script data service. Saves on the phone first and
+   sends when the network is there, so nothing is lost on a route.
+   ====================================================================== */
+var API_URL = 'https://script.google.com/macros/s/AKfycbzUspzP64J7Zsjqya7ZcICI9PZR059gG8oO-Lg_j7DdRBMjZNeNrlMxDR91Nek42w/exec'; // the Apps Script web app address, ending in /exec
+
+var LS = { session: 'cc2_session', user: 'cc2_user', boot: 'cc2_boot', queue: 'cc2_queue', day: 'cc2_day', mine: 'cc2_mine', lastDoc: 'cc2_lastdoc' };
+var S = {
+  session: ls(LS.session), user: ls(LS.user), boot: ls(LS.boot), queue: ls(LS.queue) || [], day: ls(LS.day) || {},
+  mine: ls(LS.mine) || { date: '', list: [] }, tab: '', syncing: false, geo: null, lastDoc: ls(LS.lastDoc) || '', filter: ''
+};
+
+/* ---------------- small helpers ---------------- */
+function ls(k, v) { if (arguments.length === 1) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } } if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m, err) { var t = el('toast'); t.textContent = m; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = 'toast'; }, 2800); }
+function modal(html) { el('mbody').innerHTML = html; el('modal').className = 'modal show'; }
+function closeModal() { el('modal').className = 'modal'; stopGeo(); }
+el('modal').addEventListener('click', function (e) { if (e.target === el('modal')) closeModal(); });
+function istNow() { return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }).replace('T', ' '); } // "yyyy-MM-dd HH:mm:ss"
+function today() { return istNow().slice(0, 10); }
+function cid(p) { return p + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+function daysBetween(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dm(iso) { if (!iso) return ''; return Number(iso.slice(8, 10)) + ' ' + MON[Number(iso.slice(5, 7)) - 1]; }
+function dayName(iso) { return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(iso + 'T12:00:00Z').getUTCDay()]; }
+
+/** Same check as the data service: real 10-digit Indian mobile, not 9999999999 or 8887755566. */
+function validPhone(p) {
+  var d = String(p || '').replace(/\D/g, ''); if (d.length > 10) d = d.slice(-10);
+  if (d.length !== 10 || !/^[6-9]/.test(d)) return false;
+  var set = {}; for (var i = 0; i < 10; i++) set[d[i]] = 1; if (Object.keys(set).length <= 3) return false;
+  var runs = 1, rep = 0, cur = 1;
+  for (i = 1; i < 10; i++) { if (d[i] === d[i - 1]) cur++; else { if (cur > 1) rep += cur; runs++; cur = 1; } }
+  if (cur > 1) rep += cur; if (runs <= 4 || rep >= 8) return false;
+  var seq = 1, best = 1, step = 0;
+  for (i = 1; i < 10; i++) { var df = d.charCodeAt(i) - d.charCodeAt(i - 1); if ((df === 1 || df === -1) && (df === step || seq === 1)) { seq++; step = df; } else { seq = (df === 1 || df === -1) ? 2 : 1; step = df; } if (seq > best) best = seq; }
+  return best < 6;
+}
+
+/* ---------------- talking to the data service ---------------- */
+function api(action, data) {
+  var body = Object.assign({ action: action, session: S.session }, data || {});
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j.ok) { var e = new Error(j.error || 'Something went wrong.'); e.code = j.code; if (j.code === 'auth') signOut(true); throw e; }
+      return j.data;
+    });
+}
+function configured() { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API_URL); }
+
+/* ---------------- sign in ---------------- */
+function renderLogin(msg) {
+  el('app').innerHTML = '<div class="login"><img class="logo" src="icon-192.png" alt=""><h2 class="center">Care &amp; Cure Referrals</h2>' +
+    '<div class="sub center">Sign in with your mobile number and PIN.</div>' +
+    (configured() ? '' : '<div class="banner err">This app is not connected to the data service yet.</div>') +
+    (msg ? '<div class="banner warn">' + esc(msg) + '</div>' : '') +
+    '<label>Mobile number</label><input id="lp" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10-digit mobile">' +
+    '<label>PIN</label><input id="lk" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="4 to 6 digits">' +
+    '<button class="btn mt" id="lb">Sign in</button><div class="sub center mt">Forgot your PIN? Ask the admin to set a new one.</div></div>';
+  el('lb').onclick = doLogin;
+  el('lk').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+}
+function doLogin() {
+  var b = el('lb'); b.disabled = true; b.textContent = 'Signing in…';
+  api('login', { phone: el('lp').value, pin: el('lk').value }).then(function (r) {
+    S.session = r.session; S.user = r.user; ls(LS.session, r.session); ls(LS.user, r.user);
+    return loadBoot();
+  }).then(function () { startApp(); }).catch(function (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Sign in'; });
+}
+function signOut(expired) {
+  if (!expired && S.queue.some(function (q) { return q.state !== 'failed'; }) && !confirm('Some entries have not been sent yet. Signing out now keeps them on this phone until you sign in again. Sign out?')) return;
+  if (!expired) api('logout').catch(function () {});
+  S.session = null; S.user = null; ls(LS.session, null); ls(LS.user, null);
+  renderLogin(expired ? 'Please sign in again.' : '');
+}
+
+/* ---------------- start-up data ---------------- */
+function loadBoot() {
+  return api('bootstrap').then(function (b) {
+    S.boot = b; S.boot.loadedAt = Date.now(); ls(LS.boot, S.boot);
+    // today's own visits: server's list plus anything still waiting on the phone
+    var mine = (b.todayVisits || []).slice();
+    S.queue.forEach(function (q) { if (q.kind === 'visit' && q.at.slice(0, 10) === b.today) mine.push({ doctor_id: q.doctor_id, outcome: q.outcome, at: q.at }); });
+    S.mine = { date: b.today, list: mine }; ls(LS.mine, S.mine);
+  });
+}
+function doctors() { return (S.boot && S.boot.doctors) || []; }
+function doctorById(id) { var d = doctors(); for (var i = 0; i < d.length; i++) if (d[i].id === id) return d[i]; return null; }
+function routeById(id) { var r = (S.boot && S.boot.routes) || []; for (var i = 0; i < r.length; i++) if (r[i].route_id === id) return r[i]; return null; }
+function mineToday() { if (S.mine.date !== today()) S.mine = { date: today(), list: [] }; return S.mine.list; }
+function todayOutcome(docId) { var o = ''; mineToday().forEach(function (v) { if (v.doctor_id === docId) o = v.outcome; }); return o; }
+
+/** How a doctor stands: met today, overdue, due soon. */
+function standing(d) {
+  var o = todayOutcome(d.id);
+  if (o === 'met') return { rank: 9, pill: '<span class="pill green">Met today</span>' };
+  if (o === 'not_met') return { rank: 8, pill: '<span class="pill amber">Not met today</span>' };
+  if (!d.last) return { rank: 0, over: 9999, pill: '<span class="pill red">Never visited</span>' };
+  var since = daysBetween(d.last, today()); var left = d.interval - since;
+  if (left < 0) return { rank: 1, over: -left, pill: '<span class="pill red">Overdue ' + (-left) + 'd</span>' };
+  if (left <= 3) return { rank: 2, over: -left, pill: '<span class="pill amber">Due in ' + left + 'd</span>' };
+  return { rank: 5, over: -left, pill: '<span class="pill">Seen ' + since + 'd ago</span>' };
+}
+function occasion(d) {
+  var t = today(), out = [];
+  [['bday', 'Birthday'], ['anniv', 'Anniversary']].forEach(function (k) {
+    var v = d[k[0]]; if (!v) return;
+    var y = Number(t.slice(0, 4)); var md = v.slice(5);
+    var next = y + '-' + md; if (next < t) next = (y + 1) + '-' + md;
+    var n = daysBetween(t, next);
+    if (n >= 0 && n <= 7) out.push('<span class="pill teal">' + k[1] + (n === 0 ? ' today' : ' ' + dm(next)) + '</span>');
+  });
+  return out.join(' ');
+}
+
+/* ---------------- app shell ---------------- */
+var TABS = {
+  marketing: [['today', 'Today'], ['km', 'KM'], ['refer', 'Refer'], ['week', 'My week']],
+  supervisor: [['team', 'Team today'], ['today', 'Today'], ['km', 'KM'], ['refer', 'Refer']],
+  admin: [['team', 'Team today'], ['people', 'Team'], ['refer', 'Refer']],
+  reception: [['refer', 'Refer'], ['info', 'Coming next']]
+};
+function startApp() {
+  var tabs = TABS[S.user.role] || TABS.marketing;
+  el('app').innerHTML = '<div class="top"><div><b>Care &amp; Cure</b><br><small>' + esc(S.user.name) + '</small></div>' +
+    '<div><span id="syncdot" class="small"></span> <button class="btn sm ghost" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)" onclick="signOut()">Sign out</button></div></div>' +
+    '<div class="wrap" id="view"></div><div class="nav" id="nav">' +
+    tabs.map(function (t) { return '<button data-k="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) { b.onclick = function () { go(b.getAttribute('data-k')); }; });
+  go(tabs[0][0]);
+  flush();
+}
+function go(k) {
+  S.tab = k;
+  Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) { b.className = b.getAttribute('data-k') === k ? 'on' : ''; });
+  ({ today: viewToday, km: viewKM, refer: viewRefer, week: viewWeek, team: viewTeam, people: viewPeople, info: viewInfo }[k] || viewToday)();
+  window.scrollTo(0, 0);
+  if (S.boot && Date.now() - (S.boot.loadedAt || 0) > 10 * 60000 && navigator.onLine) loadBoot().then(function () { if (S.tab === k && (k === 'today' || k === 'km')) go(k); }).catch(function () {});
+}
+
+/* ---------------- waiting entries (offline queue) ---------------- */
+function enqueue(item) { item.state = 'pending'; S.queue.push(item); ls(LS.queue, S.queue); syncDot(); flush(); }
+function syncDot() {
+  var d = el('syncdot'); if (!d) return;
+  var p = S.queue.filter(function (q) { return q.state === 'pending'; }).length, f = S.queue.filter(function (q) { return q.state === 'failed'; }).length;
+  d.textContent = f ? '⚠ ' + f + ' need a look' : p ? '⏳ ' + p + ' to send' : '';
+}
+function flush() {
+  syncDot();
+  if (S.syncing || !navigator.onLine || !S.session) return;
+  var pend = S.queue.filter(function (q) { return q.state === 'pending'; }).slice(0, 25);
+  if (!pend.length) return;
+  S.syncing = true;
+  api('sync', { items: pend.map(function (q) { var o = Object.assign({}, q); delete o.state; delete o.error; delete o.code; return o; }) })
+    .then(function (r) {
+      var byId = {}; r.results.forEach(function (x) { byId[x.client_id] = x; });
+      S.queue = S.queue.filter(function (q) {
+        var x = byId[q.client_id]; if (!x) return true;
+        if (x.ok) {
+          // keep today's saved KM on screen until the next full refresh
+          if (q.kind === 'km' && S.boot && S.boot.km && q.at.slice(0, 10) === S.boot.today) { S.boot.km[q.entry_type] = { km: Number(q.km), route_id: q.route_id, at: q.at }; ls(LS.boot, S.boot); }
+          return false;
+        }
+        q.state = 'failed'; q.error = x.error; q.code = x.code; return true;
+      });
+      ls(LS.queue, S.queue);
+      S.syncing = false; syncDot(); refreshQueueBox();
+      if (S.queue.some(function (q) { return q.state === 'pending'; })) setTimeout(flush, 500);
+    })
+    .catch(function () { S.syncing = false; syncDot(); });
+}
+window.addEventListener('online', flush);
+setInterval(flush, 60000);
+function queueBox() {
+  var f = S.queue.filter(function (q) { return q.state === 'failed'; });
+  var p = S.queue.filter(function (q) { return q.state === 'pending'; }).length;
+  var h = '';
+  if (p) h += '<div class="banner info">' + p + ' saved on this phone, sending when the network is back.</div>';
+  f.forEach(function (q) {
+    h += '<div class="banner ' + (q.code === 'confirm' ? 'warn' : 'err') + '"><b>' + esc(describe(q)) + '</b><br>' + esc(q.error) +
+      '<div class="row mt">' + (q.code === 'confirm' ? '<button class="btn sm" onclick="retryConfirm(\'' + q.client_id + '\')">Save anyway</button>' : '') +
+      '<button class="btn sm ghost" onclick="dropItem(\'' + q.client_id + '\')">Delete this entry</button></div></div>';
+  });
+  return h;
+}
+function refreshQueueBox() { var b = el('qbox'); if (b) b.innerHTML = queueBox(); }
+function describe(q) {
+  if (q.kind === 'visit') { var d = doctorById(q.doctor_id); return 'Visit · ' + (d ? d.name : 'doctor') + ' · ' + q.at.slice(11, 16); }
+  if (q.kind === 'km') return 'KM ' + (q.entry_type === 'open' ? 'start' : 'end') + ' · ' + q.km;
+  if (q.kind === 'referral') return 'Referral · ' + q.patient_name;
+  if (q.kind === 'doctor') return 'New doctor · ' + q.name;
+  return 'Entry';
+}
+function retryConfirm(id) { S.queue.forEach(function (q) { if (q.client_id === id) { q.confirmed = true; q.state = 'pending'; q.error = ''; } }); ls(LS.queue, S.queue); refreshQueueBox(); flush(); }
+function dropItem(id) { if (!confirm('Delete this entry from the phone?')) return; S.queue = S.queue.filter(function (q) { return q.client_id !== id; }); ls(LS.queue, S.queue); refreshQueueBox(); syncDot(); }
+
+/* ---------------- GPS, straight from the phone ---------------- */
+var geoWatch = null;
+function startGeo() {
+  S.geo = { state: 'wait' };
+  if (!navigator.geolocation) { S.geo = { state: 'error', error: 'unsupported' }; return showGeo(); }
+  geoWatch = navigator.geolocation.watchPosition(function (p) {
+    if (!S.geo || !S.geo.lat || p.coords.accuracy < S.geo.acc) S.geo = { state: 'ok', lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), acc: p.coords.accuracy };
+    showGeo();
+  }, function (e) {
+    if (S.geo && S.geo.state === 'ok') return;
+    S.geo = { state: 'error', error: e.code === 1 ? 'denied' : e.code === 3 ? 'timeout' : 'unavailable' }; showGeo();
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+  showGeo();
+}
+function stopGeo() { if (geoWatch !== null) { navigator.geolocation.clearWatch(geoWatch); geoWatch = null; } }
+function showGeo() {
+  var g = el('geo'); if (!g) return; var s = S.geo || {};
+  if (s.state === 'ok') { g.className = 'gps ok'; g.textContent = '📍 Location ready (within ' + Math.round(s.acc) + ' m)'; }
+  else if (s.state === 'error') { g.className = 'gps bad'; g.innerHTML = s.error === 'denied' ? '📍 Location is blocked for this app. The visit still saves, but it is flagged. <a href="#" onclick="geoHelp();return false">How to allow it</a>' : '📍 Location not found. The visit still saves, but it is flagged.'; }
+  else { g.className = 'gps'; g.textContent = '📍 Getting location…'; }
+}
+function geoHelp() { alert('In Chrome: tap the icon to the left of the address, then Permissions > Location > Allow.\nAlso check that Location is on in the phone\'s quick settings.'); }
+/** Waits up to 8 seconds for a location, then gives whatever it has. */
+function geoForSave() {
+  return new Promise(function (res) {
+    var t0 = Date.now();
+    (function wait() {
+      var s = S.geo || {};
+      if (s.state === 'ok') return res({ lat: s.lat, lng: s.lng, acc: s.acc });
+      if (s.state === 'error' || Date.now() - t0 > 8000) return res({ gps_error: s.error || 'timeout' });
+      setTimeout(wait, 300);
+    })();
+  });
+}
+
+/* ---------------- TODAY ---------------- */
+function viewToday() {
+  var v = el('view'); var routes = (S.boot && S.boot.routes) || [];
+  if (S.day.date !== today()) S.day = { date: today(), route_id: '' };
+  var r = routeById(S.day.route_id);
+  var h = '<div id="qbox">' + queueBox() + '</div>';
+  h += '<div class="card"><div class="row" style="align-items:center"><div><h2>' + dayName(today()) + ', ' + dm(today()) + '</h2><div class="sub">' +
+    (r ? 'Route ' + esc(r.route_no) + (r.route_name ? ' · ' + esc(r.route_name) : '') : 'Pick today\'s route') + '</div></div>' +
+    (r ? '<div style="flex:0 0 auto"><button class="btn sm ghost" onclick="pickRoute()">Change</button></div>' : '') + '</div>' +
+    (r ? '' : '<div class="chips mt">' + routes.map(function (x) { return '<button class="chip" onclick="setRoute(\'' + x.route_id + '\')">Route ' + esc(x.route_no) + '</button>'; }).join('') + '</div>') + '</div>';
+  h += '<input id="q" placeholder="Search any doctor by name, phone or clinic" value="' + esc(S.filter) + '">';
+  h += '<div class="card list" id="dlist"></div><button class="btn ghost" onclick="newDoctor()">+ Add a new doctor</button>';
+  v.innerHTML = h;
+  el('q').addEventListener('input', function () { S.filter = this.value; drawList(); });
+  drawList();
+}
+function drawList() {
+  var box = el('dlist'); if (!box) return;
+  var q = S.filter.trim().toLowerCase(); var list;
+  if (q) list = doctors().filter(function (d) { return (d.name + ' ' + d.phone + ' ' + d.clinic + ' ' + d.location).toLowerCase().indexOf(q) >= 0; }).slice(0, 40);
+  else if (S.day.route_id) list = doctors().filter(function (d) { return d.routes.indexOf(S.day.route_id) >= 0; });
+  else { box.innerHTML = '<div class="sub center">Pick a route to see its doctors, or search above.</div>'; return; }
+  var rows = list.map(function (d) { return { d: d, s: standing(d) }; }).sort(function (a, b) { return a.s.rank - b.s.rank || (b.s.over || 0) - (a.s.over || 0) || (a.d.name < b.d.name ? -1 : 1); });
+  var done = rows.filter(function (x) { return x.s.rank >= 8; }).length;
+  box.innerHTML = (q ? '' : '<div class="sub">' + done + ' of ' + rows.length + ' done today</div>') +
+    (rows.length ? rows.map(function (x) {
+      var d = x.d;
+      return '<div class="doc" onclick="openVisit(\'' + d.id + '\')"><div><div class="n">' + esc(d.name) + '</div><div class="m">' + esc([d.clinic, d.location].filter(Boolean).join(' · ')) + ' ' + occasion(d) + '</div></div><div>' + x.s.pill + '</div></div>';
+    }).join('') : '<div class="sub center">No doctors found.</div>');
+}
+function setRoute(id) { S.day = { date: today(), route_id: id }; ls(LS.day, S.day); closeModal(); viewToday(); }
+function pickRoute() {
+  var routes = (S.boot && S.boot.routes) || [];
+  modal('<h2>Today\'s route</h2>' + routes.map(function (x) { return '<div class="doc" onclick="setRoute(\'' + x.route_id + '\')"><div><div class="n">Route ' + esc(x.route_no) + '</div><div class="m">' + esc(x.route_name || '') + '</div></div></div>'; }).join(''));
+}
+
+function openVisit(id) {
+  var d = doctorById(id); if (!d) return;
+  S.lastDoc = id; ls(LS.lastDoc, id);
+  var reasons = (S.boot && S.boot.notMetReasons) || ['Doctor unavailable', 'Clinic closed', 'Other'];
+  modal('<h2>' + esc(d.name) + '</h2><div class="sub">' + esc([d.clinic, d.location, d.phone].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="sub">' + (d.last ? 'Last met ' + dm(d.last) + ' · visit every ' + d.interval + ' days' : 'No visit on record yet') + '</div>' +
+    '<div id="geo" class="gps"></div>' +
+    '<label>Note (optional)</label><textarea id="vn" placeholder="What was discussed, any patient coming…"></textarea>' +
+    '<div class="row mt"><button class="btn" id="vmet" onclick="saveVisit(\'' + id + '\',\'met\')">✓ Met, save</button><button class="btn ghost" onclick="el(\'nm\').style.display=\'block\'">Not met</button></div>' +
+    '<div id="nm" style="display:none" class="mt"><div class="sub">Why not met?</div><div class="chips">' +
+    reasons.map(function (r) { return '<button class="chip" onclick="saveVisit(\'' + id + '\',\'not_met\',\'' + esc(r) + '\')">' + esc(r) + '</button>'; }).join('') + '</div></div>' +
+    '<div class="mt"><button class="btn sec" onclick="closeModal();go(\'refer\')">Refer a patient from this doctor</button></div>');
+  startGeo();
+}
+function saveVisit(id, outcome, reason) {
+  var b = el('vmet'); if (b) { b.disabled = true; b.textContent = 'Saving…'; }
+  var note = el('vn') ? el('vn').value : '';
+  var at = istNow();
+  geoForSave().then(function (g) {
+    var item = Object.assign({ kind: 'visit', client_id: cid('v'), doctor_id: id, outcome: outcome, reason: reason || '', note: note, at: at, route_id: S.day.date === today() ? S.day.route_id : '' }, g);
+    enqueue(item);
+    mineToday().push({ doctor_id: id, outcome: outcome, at: at }); ls(LS.mine, S.mine);
+    if (outcome === 'met') { var d = doctorById(id); if (d) { d.last = at.slice(0, 10); ls(LS.boot, S.boot); } }
+    closeModal(); toast((outcome === 'met' ? 'Visit saved' : 'Not met saved') + (g.lat ? ' with location' : ' · no location'));
+    if (S.tab === 'today') drawList();
+  });
+}
+
+function newDoctor() {
+  var routes = (S.boot && S.boot.routes) || [];
+  modal('<h2>Add a new doctor</h2><label>Name</label><input id="nd_n" placeholder="Dr …">' +
+    '<label>Mobile</label><input id="nd_p" inputmode="numeric" maxlength="14" placeholder="10-digit mobile">' +
+    '<label>Clinic or hospital</label><input id="nd_c"><label>Area</label><input id="nd_l">' +
+    '<label>Route</label><select id="nd_r"><option value="">No route</option>' + routes.map(function (r) { return '<option value="' + r.route_id + '"' + (r.route_id === S.day.route_id ? ' selected' : '') + '>Route ' + esc(r.route_no) + ' ' + esc(r.route_name || '') + '</option>'; }).join('') + '</select>' +
+    '<button class="btn mt" onclick="saveDoctor()">Save doctor</button>');
+}
+function saveDoctor() {
+  var name = el('nd_n').value.trim(), phone = el('nd_p').value.replace(/\D/g, '').slice(-10);
+  if (!name) return toast('Enter the doctor\'s name', true);
+  if (phone && !validPhone(phone)) return toast('That doesn\'t look like a real mobile number', true);
+  var same = phone && doctors().filter(function (d) { return d.phone === phone; })[0];
+  if (same) { closeModal(); toast('This number belongs to ' + same.name, true); return openVisit(same.id); }
+  var id = 'D-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  var r = routeById(el('nd_r').value);
+  enqueue({ kind: 'doctor', client_id: cid('d'), doctor_id: id, name: name, phone: phone, clinic: el('nd_c').value, location: el('nd_l').value, route_id: r ? r.route_id : '', branch: r ? r.branch : '' });
+  S.boot.doctors.push({ id: id, name: name, phone: phone, clinic: el('nd_c').value, location: el('nd_l').value, branch: r ? r.branch : '', bday: '', anniv: '', interval: 30, last: '', routes: r ? [r.route_id] : [] });
+  ls(LS.boot, S.boot); closeModal(); toast('Doctor added'); openVisit(id);
+}
+
+/* ---------------- KM ---------------- */
+function kmToday() {
+  var k = { open: null, close: null };
+  if (S.boot && S.boot.today === today() && S.boot.km) { k.open = S.boot.km.open; k.close = S.boot.km.close; }
+  S.queue.forEach(function (q) { if (q.kind === 'km' && q.at.slice(0, 10) === today() && q.state !== 'failed') k[q.entry_type] = { km: Number(q.km), route_id: q.route_id, at: q.at }; });
+  return k;
+}
+function viewKM() {
+  var k = kmToday(); var last = S.boot && S.boot.lastClose;
+  var dist = k.open && k.close ? k.close.km - k.open.km : null;
+  el('view').innerHTML = '<div id="qbox">' + queueBox() + '</div><div class="card"><h2>Odometer, ' + dm(today()) + '</h2>' +
+    '<div class="stats"><div class="stat"><div class="v">' + (k.open ? k.open.km : '—') + '</div><div class="l">Start</div></div>' +
+    '<div class="stat"><div class="v">' + (k.close ? k.close.km : '—') + '</div><div class="l">End</div></div>' +
+    '<div class="stat"><div class="v">' + (dist !== null ? dist : '—') + '</div><div class="l">km today</div></div></div>' +
+    (last ? '<div class="sub mt">Your last end reading: ' + last.km + ' on ' + dm(last.date) + '</div>' : '') +
+    '<label>' + (k.open && !k.close ? 'End-of-day reading' : k.open ? 'Change a reading' : 'Start-of-day reading') + '</label><input id="kv" inputmode="numeric" placeholder="Odometer reading">' +
+    '<div class="row mt"><button class="btn' + (k.open ? ' ghost' : '') + '" onclick="saveKM(\'open\')">Save as start</button><button class="btn' + (k.open && !k.close ? '' : ' ghost') + '" onclick="saveKM(\'close\')">Save as end</button></div></div>';
+}
+function saveKM(type) {
+  var v = Number(String(el('kv').value).replace(/\D/g, '')); if (!v) return toast('Enter the odometer reading', true);
+  var k = kmToday(), last = S.boot && S.boot.lastClose, confirmed = false;
+  if (type === 'close') {
+    if (!k.open) return toast('Save the start reading first', true);
+    if (v < k.open.km) return toast('End reading is lower than the start (' + k.open.km + ')', true);
+    if (v - k.open.km > ((S.boot && S.boot.kmConfirmAbove) || 300)) { if (!confirm((v - k.open.km) + ' km today. Is that right?')) return; confirmed = true; }
+  } else {
+    if (k.close && v > k.close.km) return toast('Start is higher than today\'s end reading (' + k.close.km + ')', true);
+    if (last && v < last.km && !confirm('This is lower than your last end reading (' + last.km + '). Save anyway?')) return;
+  }
+  if (k[type]) { if (!confirm('Replace today\'s ' + (type === 'open' ? 'start' : 'end') + ' reading (' + k[type].km + ')?')) return; confirmed = true; }
+  S.queue = S.queue.filter(function (q) { return !(q.kind === 'km' && q.entry_type === type && q.state === 'pending' && q.at.slice(0, 10) === today()); });
+  S.geo = null; startGeo();
+  geoForSave().then(function (g) {
+    stopGeo();
+    var item = Object.assign({ kind: 'km', client_id: cid('k'), entry_type: type, km: v, at: istNow(), route_id: S.day.date === today() ? S.day.route_id : '', confirmed: confirmed }, g);
+    enqueue(item); toast(type === 'open' ? 'Start reading saved' : 'End reading saved'); viewKM();
+  });
+}
+
+/* ---------------- REFER ---------------- */
+function viewRefer() {
+  var d = doctorById(S.lastDoc); var br = (S.boot && S.boot.branches) || [];
+  el('view').innerHTML = '<div id="qbox">' + queueBox() + '</div><div class="card"><h2>Refer a patient</h2><div class="sub">Reception sees this as a new referral.</div>' +
+    '<label>Referring doctor</label><input id="rd" placeholder="Type the doctor\'s name" value="' + esc(d ? d.name : '') + '" data-id="' + (d ? d.id : '') + '"><div id="rdl"></div>' +
+    '<label>Patient name</label><input id="rn"><label>Patient mobile</label><input id="rp" inputmode="numeric" maxlength="14" placeholder="The patient\'s own 10-digit number">' +
+    '<label>Branch</label><select id="rb">' + br.map(function (b) { return '<option' + (d && d.branch === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>' +
+    '<label>Reason or note</label><textarea id="rr" placeholder="For ANC, IVF, TLH, when she will come…"></textarea>' +
+    '<button class="btn mt" onclick="saveReferral()">Save referral</button></div>';
+  el('rd').addEventListener('input', function () {
+    this.setAttribute('data-id', ''); var q = this.value.trim().toLowerCase();
+    el('rdl').innerHTML = q.length < 2 ? '' : doctors().filter(function (x) { return (x.name + ' ' + x.phone).toLowerCase().indexOf(q) >= 0; }).slice(0, 8)
+      .map(function (x) { return '<div class="doc" onclick="pickReferDoc(\'' + x.id + '\')"><div class="n">' + esc(x.name) + '</div><div class="m">' + esc(x.location || '') + '</div></div>'; }).join('');
+  });
+}
+function pickReferDoc(id) { var d = doctorById(id); el('rd').value = d.name; el('rd').setAttribute('data-id', id); el('rdl').innerHTML = ''; if (d.branch) el('rb').value = d.branch; }
+function saveReferral() {
+  var docId = el('rd').getAttribute('data-id'); var name = el('rn').value.trim(); var phone = el('rp').value.replace(/\D/g, '').slice(-10);
+  if (!docId) return toast('Pick the doctor from the list', true);
+  if (!name) return toast('Enter the patient\'s name', true);
+  if (!validPhone(phone)) return toast('Please enter the patient\'s real mobile number', true);
+  enqueue({ kind: 'referral', client_id: cid('r'), doctor_id: docId, patient_name: name, patient_phone: phone, branch: el('rb').value, reason: el('rr').value, at: istNow() });
+  toast('Referral saved'); viewRefer();
+}
+
+/* ---------------- MY WEEK ---------------- */
+function viewWeek() {
+  var v = el('view'); v.innerHTML = '<div class="card center sub">Loading…</div>';
+  var mine = (S.boot && S.boot.routes) || [];
+  var myDocs = S.day.route_id ? doctors().filter(function (d) { return d.routes.indexOf(S.day.route_id) >= 0; }) : [];
+  var due = myDocs.filter(function (d) { return standing(d).rank <= 2; }).length;
+  api('myWeek').then(function (w) {
+    v.innerHTML = '<div class="card"><h2>This week</h2><table><tr><th>Day</th><th>Met</th><th>Not met</th><th>No location</th></tr>' +
+      w.days.map(function (d) { return '<tr><td>' + dayName(d.day) + ' ' + dm(d.day) + '</td><td>' + d.met + '</td><td>' + d.not_met + '</td><td>' + (d.no_gps ? '<span class="pill amber">' + d.no_gps + '</span>' : '0') + '</td></tr>'; }).join('') + '</table>' +
+      (S.day.route_id ? '<div class="sub mt">' + due + ' doctors on today\'s route are due or overdue.</div>' : '') + '</div>' +
+      '<div class="card"><h2>My referrals, last 30 days</h2>' + (w.referrals.length ? '<table><tr><th>Patient</th><th>Doctor</th><th>Status</th></tr>' +
+      w.referrals.map(function (r) { return '<tr><td>' + esc(r.name) + '<div class="small muted">' + dm(r.on) + '</div></td><td>' + esc(r.doctor) + '</td><td>' + esc(r.status) + '</td></tr>'; }).join('') + '</table>' : '<div class="sub">None yet.</div>') + '</div>';
+  }).catch(function (e) { v.innerHTML = '<div class="banner warn">' + esc(navigator.onLine ? e.message : 'You are offline. This page needs the network.') + '</div>'; });
+}
+
+/* ---------------- ADMIN: TEAM TODAY ---------------- */
+function viewTeam(date) {
+  var v = el('view'); var day = date || today();
+  v.innerHTML = '<div class="card"><div class="row" style="align-items:center"><h2>Team on</h2><input type="date" id="td" value="' + day + '" style="flex:0 0 170px"></div></div><div id="tbody" class="card center sub">Loading…</div>';
+  el('td').onchange = function () { viewTeam(this.value); };
+  api('teamDay', { date: day }).then(function (t) {
+    el('tbody').className = '';
+    el('tbody').innerHTML = t.people.map(function (p, i) {
+      var km = p.km_open !== null && p.km_close !== null ? (p.km_close - p.km_open) + ' km' : p.km_open !== null ? 'started at ' + p.km_open : 'no KM';
+      var total = p.met + p.not_met;
+      return '<div class="card"><div class="row" style="align-items:center"><div><h3>' + esc(p.name) + '</h3><div class="sub">' + (total ? p.first + ' to ' + p.last + ' · ' : '') + km + '</div></div>' +
+        (total ? '' : '<div style="flex:0 0 auto"><span class="pill red">No visits</span></div>') + '</div>' +
+        '<div class="stats"><div class="stat"><div class="v">' + p.met + '</div><div class="l">Met</div></div><div class="stat"><div class="v">' + p.not_met + '</div><div class="l">Not met</div></div>' +
+        '<div class="stat"><div class="v" style="color:' + (p.no_gps ? 'var(--amber)' : 'inherit') + '">' + p.no_gps + '</div><div class="l">No location</div></div></div>' +
+        (p.late ? '<div class="sub mt">' + p.late + ' entered late (6+ hours after the visit)</div>' : '') +
+        (total ? '<details class="mt"><summary class="small">See visits</summary><table>' + p.visits.map(function (x) {
+          return '<tr><td>' + x.t + '</td><td>' + esc(x.doctor) + (x.note ? '<div class="small muted">' + esc(x.note) + '</div>' : '') + '</td><td>' +
+            (x.outcome === 'met' ? 'Met' : 'Not met: ' + esc(x.reason)) + '</td><td>' + (x.gps ? '<a target="_blank" rel="noopener" href="https://maps.google.com/?q=' + encodeURIComponent(x.lat + ',' + x.lng) + '">map</a>' : '<span class="pill amber">no GPS</span>') + '</td></tr>';
+        }).join('') + '</table></details>' : '') + '</div>';
+    }).join('') || '<div class="sub center">No team members yet.</div>';
+  }).catch(function (e) { el('tbody').innerHTML = '<div class="banner warn">' + esc(e.message) + '</div>'; });
+}
+
+/* ---------------- ADMIN: TEAM MEMBERS ---------------- */
+function viewPeople() {
+  var v = el('view'); v.innerHTML = '<div class="card center sub">Loading…</div>';
+  api('team').then(function (list) {
+    v.innerHTML = '<div class="card"><h2>Team</h2>' + list.map(function (u) {
+      return '<div class="doc" style="cursor:default"><div><div class="n">' + esc(u.name) + ' <span class="pill">' + esc(u.role) + '</span></div><div class="m">' +
+        (u.phone || 'no phone') + ' · ' + (u.has_pin ? 'can sign in' : '<b style="color:var(--amber)">no PIN yet</b>') + (u.status !== 'active' ? ' · inactive' : '') + '</div></div>' +
+        '<div style="display:flex;gap:6px"><button class="btn sm sec" onclick="setMember(\'' + u.user_id + '\',\'' + esc(u.name) + '\',\'' + (u.phone || '') + '\')">Phone &amp; PIN</button>' +
+        (u.user_id === S.user.user_id ? '' : '<button class="btn sm ghost" onclick="setStatus(\'' + u.user_id + '\',\'' + (u.status === 'active' ? 'inactive' : 'active') + '\')">' + (u.status === 'active' ? 'Deactivate' : 'Activate') + '</button>') + '</div></div>';
+    }).join('') + '</div><div class="card"><h2>Add a team member</h2><label>Name</label><input id="un"><label>Role</label><select id="ur"><option value="marketing">Marketing</option><option value="reception">Reception</option><option value="supervisor">Supervisor</option><option value="admin">Admin</option></select>' +
+      '<label>Mobile</label><input id="up" inputmode="numeric" maxlength="14"><label>PIN for them (4 to 6 digits)</label><input id="uk" inputmode="numeric" maxlength="6">' +
+      '<button class="btn mt" onclick="addUser()">Add</button></div>';
+  }).catch(function (e) { v.innerHTML = '<div class="banner warn">' + esc(e.message) + '</div>'; });
+}
+function setMember(id, name, phone) {
+  modal('<h2>' + esc(name) + '</h2><label>Mobile</label><input id="sp" inputmode="numeric" maxlength="14" value="' + esc(phone) + '"><label>New PIN (4 to 6 digits)</label><input id="sk" inputmode="numeric" maxlength="6">' +
+    '<div class="sub mt">A new PIN signs them out on their phone. Tell them the PIN in person.</div><button class="btn mt" id="sb">Save</button>');
+  el('sb').onclick = function () { api('setMember', { user_id: id, phone: el('sp').value, pin: el('sk').value }).then(function () { closeModal(); toast('Saved'); viewPeople(); }).catch(function (e) { toast(e.message, true); }); };
+}
+function setStatus(id, st) { if (!confirm(st === 'inactive' ? 'Deactivate? They will be signed out at once.' : 'Activate again?')) return; api('setUserStatus', { user_id: id, status: st }).then(function () { toast('Updated'); viewPeople(); }).catch(function (e) { toast(e.message, true); }); }
+function addUser() { api('addUser', { name: el('un').value, role: el('ur').value, phone: el('up').value, pin: el('uk').value }).then(function () { toast('Added'); viewPeople(); }).catch(function (e) { toast(e.message, true); }); }
+
+function viewInfo() { el('view').innerHTML = '<div class="card"><h2>Coming next</h2><div class="sub">The referral inbox for reception comes in the next phase. Until then, use Refer to log a walk-in referral.</div></div>'; }
+
+/* ---------------- boot ---------------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+if (!S.session || !S.user) renderLogin();
+else if (S.boot) { startApp(); if (navigator.onLine) loadBoot().then(function () { go(S.tab); }).catch(function () {}); }
+else loadBoot().then(startApp).catch(function (e) { renderLogin(e.message); });
+</script>
+</body>
+</html>
