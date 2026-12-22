@@ -187,8 +187,8 @@ function occasion(d) {
 /* ---------------- app shell ---------------- */
 var TABS = {
   marketing: [['today', 'Today'], ['km', 'KM'], ['refer', 'Refer'], ['wishes', 'Wishes'], ['week', 'My week']],
-  supervisor: [['team', 'Team today'], ['inbox', 'Referrals'], ['today', 'Today'], ['masters', 'Masters'], ['wishes', 'Wishes']],
-  admin: [['team', 'Team today'], ['inbox', 'Referrals'], ['masters', 'Masters'], ['wishes', 'Wishes'], ['people', 'Team']],
+  supervisor: [['team', 'Dashboard'], ['inbox', 'Referrals'], ['today', 'Today'], ['masters', 'Masters'], ['wishes', 'Wishes']],
+  admin: [['team', 'Dashboard'], ['inbox', 'Referrals'], ['masters', 'Masters'], ['wishes', 'Wishes'], ['people', 'Team']],
   reception: [['inbox', 'Referrals'], ['refer', 'Walk-in']]
 };
 function startApp() {
@@ -508,7 +508,7 @@ function viewWeek() {
 /* ---------------- ADMIN: TEAM TODAY ---------------- */
 function viewTeam(date) {
   var v = el('view'); var day = date || today();
-  v.innerHTML = (S.boot && !doctors().length ? '<div class="banner err"><b>No doctors or routes in the new sheet yet.</b><br>In the new Google Sheet, open the Referral tracker menu and tap "1. Set up tabs and copy doctors &amp; routes". Wait for the message that says how many doctors were copied, then tap <a href="#" onclick="refreshBoot();return false">Refresh</a>.</div>' : '') +
+  v.innerHTML = periodChips('today') + (S.boot && !doctors().length ? '<div class="banner err"><b>No doctors or routes in the new sheet yet.</b><br>In the new Google Sheet, open the Referral tracker menu and tap "1. Set up tabs and copy doctors &amp; routes". Wait for the message that says how many doctors were copied, then tap <a href="#" onclick="refreshBoot();return false">Refresh</a>.</div>' : '') +
     '<div class="card"><div class="row" style="align-items:center"><h2>Team on</h2><input type="date" id="td" value="' + day + '" style="flex:0 0 170px"></div></div><div id="tbody" class="card center sub">Loading…</div>';
   el('td').onchange = function () { viewTeam(this.value); };
   api('teamDay', { date: day }).then(function (t) {
@@ -733,6 +733,51 @@ function linkPDoc(id, docId) { api('linkDoctor', { patient_id: id, doctor_id: do
 function addPBill(id) {
   var a = el('ba').value; if (!Number(String(a).replace(/[^\d.]/g, ''))) return toast('Enter the bill amount', true);
   api('addBill', { patient_id: id, amount: a, service: el('bs').value }).then(function (r) { toast('Bill added · total ₹' + Number(r.total).toLocaleString('en-IN')); openPatient(id); if (S.tab === 'inbox') loadInbox(); }).catch(function (e) { toast(e.message, true); });
+}
+
+/* ---------------- DASHBOARD (week and month) ---------------- */
+function periodChips(on) {
+  var P = [['today', 'Today'], ['week', 'This week'], ['lweek', 'Last week'], ['month', 'This month'], ['lmonth', 'Last month']];
+  return '<div class="chips" style="margin-top:6px">' + P.map(function (p) { return '<button class="chip' + (p[0] === on ? ' on' : '') + '" onclick="' + (p[0] === 'today' ? 'viewTeam()' : 'viewDash(\'' + p[0] + '\')') + '">' + p[1] + '</button>'; }).join('') + '</div>';
+}
+function isoAdd(iso, n) { var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function periodRange(k) {
+  var t = today(), dow = (new Date(t + 'T12:00:00Z').getUTCDay() + 6) % 7; // 0 = Monday
+  if (k === 'week') return [isoAdd(t, -dow), t];
+  if (k === 'lweek') return [isoAdd(t, -dow - 7), isoAdd(t, -dow - 1)];
+  var first = t.slice(0, 8) + '01';
+  if (k === 'month') return [first, t];
+  var lastPrev = isoAdd(first, -1); return [lastPrev.slice(0, 8) + '01', lastPrev];
+}
+function rs(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+function bar(n, max, tone) { var w = max ? Math.max(2, Math.round(n / max * 100)) : 0; return '<div style="background:var(--bg);border-radius:6px;height:10px;margin-top:4px"><div style="width:' + w + '%;height:10px;border-radius:6px;background:' + (tone || 'var(--teal)') + '"></div></div>'; }
+function viewDash(k) {
+  var r = periodRange(k); var v = el('view');
+  v.innerHTML = periodChips(k) + '<div class="sub" style="margin:4px 2px">' + dm(r[0]) + ' to ' + dm(r[1]) + '</div><div id="dbody" class="card center sub">Loading…</div>';
+  api('dashboard', { from: r[0], to: r[1] }).then(function (d) {
+    var b = el('dbody'); if (!b) return; b.className = '';
+    var R = d.referrals, maxR = Math.max(1, R.reached[R.pipeline[0]] || 0);
+    var arrivedPct = R.total ? Math.round((R.reached['Arrived'] || 0) / R.total * 100) : 0;
+    var maxMet = Math.max.apply(null, [1].concat(d.team.map(function (t) { return t.met; })));
+    b.innerHTML =
+      '<div class="card"><div class="stats"><div class="stat"><div class="v">' + d.team.reduce(function (a, t) { return a + t.met; }, 0) + '</div><div class="l">Doctors met</div></div>' +
+      '<div class="stat"><div class="v">' + R.total + '</div><div class="l">Referrals</div></div><div class="stat"><div class="v">' + rs(d.revenue) + '</div><div class="l">Billed</div></div></div>' +
+      (R.stuck ? '<div class="banner warn mt">' + R.stuck + ' referrals have had no update for 2+ days. <a href="#" onclick="go(\'inbox\');return false">Open referrals</a></div>' : '') + '</div>' +
+      '<div class="card"><h2>Team</h2>' + (d.team.length ? d.team.map(function (t) {
+        return '<div class="mt"><div class="row"><b>' + esc(t.name) + '</b><div style="flex:0 0 auto" class="small">' + t.met + ' met · ' + t.doctors + ' doctors</div></div>' + bar(t.met, maxMet) +
+          '<div class="small muted">' + t.days + ' days in the field · ' + t.km + ' km · ' + t.not_met + ' not met · ' + t.refs + ' referrals' +
+          (t.no_gps ? ' · <b style="color:var(--amber)">' + t.no_gps + ' without location</b>' : '') + (t.late ? ' · ' + t.late + ' entered late' : '') + '</div></div>';
+      }).join('') : '<div class="sub">No team members.</div>') + '</div>' +
+      '<div class="card"><h2>Referrals made in this period</h2><div class="sub">How far they got. Arrived: ' + arrivedPct + '%.</div>' +
+      R.pipeline.map(function (st) { var n = R.reached[st] || 0; return '<div class="mt"><div class="row"><span>' + esc(st) + '</span><b style="flex:0 0 auto">' + n + '</b></div>' + bar(n, maxR, st === 'Completed/Billed' ? 'var(--green)' : 'var(--teal)') + '</div>'; }).join('') +
+      (R.exits.some(function (x) { return R.stages[x]; }) ? '<div class="small muted mt">Dropped: ' + R.exits.filter(function (x) { return R.stages[x]; }).map(function (x) { return esc(x) + ' ' + R.stages[x]; }).join(' · ') + '</div>' : '') +
+      (Object.keys(R.sources).length ? '<div class="small muted mt">From: ' + Object.keys(R.sources).map(function (x) { return esc(x) + ' ' + R.sources[x]; }).join(' · ') + '</div>' : '') + '</div>' +
+      '<div class="card"><h2>Doctors who referred</h2>' + (d.doctors.length ? '<table><tr><th>Doctor</th><th>Referred</th><th>Arrived</th><th>Billed</th></tr>' +
+        d.doctors.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + x.refs + '</td><td>' + x.arrived + '</td><td>' + rs(x.revenue) + '</td></tr>'; }).join('') + '</table>' : '<div class="sub">No referrals in this period.</div>') + '</div>' +
+      '<div class="card"><h2>Doctors due for a visit: ' + d.due.total + '</h2><div class="sub">As of today. ' + d.due.never + ' have never been visited.</div>' +
+      (d.due.byRoute.length ? '<div class="chips" style="flex-wrap:wrap">' + d.due.byRoute.map(function (x) { return '<span class="pill">' + (x.route === 'none' ? 'No route' : 'Route ' + esc(x.route)) + ': ' + x.n + '</span>'; }).join('') + '</div>' : '') +
+      '<table class="mt"><tr><th>Doctor</th><th>Route</th><th>Overdue</th></tr>' + d.due.top.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.routes) + '</td><td>' + (x.late === null ? 'never' : x.late + ' days') + '</td></tr>'; }).join('') + '</table></div>';
+  }).catch(function (e) { var b = el('dbody'); if (b) b.innerHTML = '<div class="banner warn">' + esc(e.message === 'Unknown action.' ? 'The script in the Google Sheet needs the latest Code.gs for the dashboard.' : e.message) + '</div>'; });
 }
 
 function viewInfo() { el('view').innerHTML = '<div class="card"><h2>Coming next</h2><div class="sub">The referral inbox for reception comes in the next phase. Until then, use Refer to log a walk-in referral.</div></div>'; }
