@@ -186,9 +186,9 @@ function occasion(d) {
 
 /* ---------------- app shell ---------------- */
 var TABS = {
-  marketing: [['today', 'Today'], ['km', 'KM'], ['refer', 'Refer'], ['week', 'My week']],
-  supervisor: [['team', 'Team today'], ['today', 'Today'], ['km', 'KM'], ['refer', 'Refer']],
-  admin: [['team', 'Team today'], ['people', 'Team'], ['refer', 'Refer']],
+  marketing: [['today', 'Today'], ['km', 'KM'], ['refer', 'Refer'], ['wishes', 'Wishes'], ['week', 'My week']],
+  supervisor: [['team', 'Team today'], ['today', 'Today'], ['masters', 'Masters'], ['wishes', 'Wishes'], ['refer', 'Refer']],
+  admin: [['team', 'Team today'], ['masters', 'Masters'], ['wishes', 'Wishes'], ['people', 'Team'], ['refer', 'Refer']],
   reception: [['refer', 'Refer'], ['info', 'Coming next']]
 };
 function startApp() {
@@ -204,7 +204,7 @@ function startApp() {
 function go(k) {
   S.tab = k;
   Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) { b.className = b.getAttribute('data-k') === k ? 'on' : ''; });
-  ({ today: viewToday, km: viewKM, refer: viewRefer, week: viewWeek, team: viewTeam, people: viewPeople, info: viewInfo }[k] || viewToday)();
+  ({ today: viewToday, km: viewKM, refer: viewRefer, week: viewWeek, team: viewTeam, people: viewPeople, info: viewInfo, masters: viewMasters, wishes: viewWishes }[k] || viewToday)();
   window.scrollTo(0, 0);
   if (S.boot && Date.now() - (S.boot.loadedAt || 0) > 10 * 60000 && navigator.onLine) loadBoot().then(function () { if (S.tab === k && (k === 'today' || k === 'km')) go(k); }).catch(function () {});
 }
@@ -550,6 +550,131 @@ function setMember(id, name, phone) {
 }
 function setStatus(id, st) { if (!confirm(st === 'inactive' ? 'Deactivate? They will be signed out at once.' : 'Activate again?')) return; api('setUserStatus', { user_id: id, status: st }).then(function () { toast('Updated'); viewPeople(); }).catch(function (e) { toast(e.message, true); }); }
 function addUser() { api('addUser', { name: el('un').value, role: el('ur').value, phone: el('up').value, pin: el('uk').value }).then(function () { toast('Added'); viewPeople(); }).catch(function (e) { toast(e.message, true); }); }
+
+/* ---------------- WISHES: birthdays and anniversaries ---------------- */
+function viewWishes() {
+  var t = today(), y = Number(t.slice(0, 4)), out = [];
+  doctors().forEach(function (d) {
+    [['bday', 'Birthday'], ['anniv', 'Anniversary']].forEach(function (k) {
+      var v = d[k[0]]; if (!v || v.length < 10) return;
+      var next = y + v.slice(4); if (next < t) next = (y + 1) + v.slice(4);
+      var n = daysBetween(t, next); if (n >= 0 && n <= 30) out.push({ d: d, what: k[1], on: next, n: n });
+    });
+  });
+  out.sort(function (a, b) { return a.n - b.n || (a.d.name < b.d.name ? -1 : 1); });
+  var groups = [['Today', function (x) { return x.n === 0; }], ['Tomorrow', function (x) { return x.n === 1; }], ['Next 7 days', function (x) { return x.n > 1 && x.n <= 7; }], ['Later this month', function (x) { return x.n > 7; }]];
+  el('view').innerHTML = '<div class="card"><h2>Wishes</h2><div class="sub">Doctors\' birthdays and anniversaries in the next 30 days.</div></div>' +
+    groups.map(function (g) {
+      var rows = out.filter(g[1]); if (!rows.length) return '';
+      return '<div class="card list"><h3>' + g[0] + '</h3>' + rows.map(function (x) {
+        var wa = x.d.phone ? '<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/91' + x.d.phone + '">WhatsApp</a> <a class="btn sm ghost" style="text-decoration:none" href="tel:+91' + x.d.phone + '">Call</a>' : '';
+        return '<div class="doc" style="cursor:default"><div><div class="n">' + esc(x.d.name) + '</div><div class="m">' + x.what + ', ' + dm(x.on) + (x.d.location ? ' · ' + esc(x.d.location) : '') + '</div></div><div style="display:flex;gap:6px">' + wa + '</div></div>';
+      }).join('') + '</div>';
+    }).join('') + (out.length ? '' : '<div class="card sub center">No birthdays or anniversaries in the next 30 days.</div>');
+}
+
+/* ---------------- MASTERS: routes and doctors ---------------- */
+var MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function viewMasters(part) {
+  S.mpart = part || S.mpart || 'routes';
+  var v = el('view');
+  v.innerHTML = '<div class="card"><div class="chips"><button class="chip' + (S.mpart === 'routes' ? ' on' : '') + '" onclick="viewMasters(\'routes\')">Routes</button><button class="chip' + (S.mpart === 'doctors' ? ' on' : '') + '" onclick="viewMasters(\'doctors\')">Doctors</button></div></div><div id="mview" class="card center sub">Loading…</div>';
+  api('masters').then(function (m) { S.m = m; drawMasters(); }).catch(function (e) {
+    el('mview').innerHTML = '<div class="banner warn">' + (e.message === 'Unknown action.' ? 'The script in the Google Sheet needs the latest Code.gs before Masters can open. Paste the new Code.gs, then Deploy &gt; Manage deployments &gt; Edit &gt; Version: New version &gt; Deploy.' : esc(e.message)) + '</div>';
+  });
+}
+function mDoc(id) { return (S.m.doctors || []).filter(function (d) { return d.id === id; })[0]; }
+function mRoute(id) { return (S.m.routes || []).filter(function (r) { return r.route_id === id; })[0]; }
+function drawMasters() {
+  var box = el('mview'); if (!box) return; box.className = 'card list';
+  if (S.mpart === 'routes') {
+    box.innerHTML = '<button class="btn sec" onclick="editRoute(\'\')">+ Add a route</button>' + S.m.routes.map(function (r) {
+      return '<div class="doc" onclick="editRoute(\'' + r.route_id + '\')"><div><div class="n">Route ' + esc(r.route_no) + (r.status === 'inactive' ? ' <span class="pill">inactive</span>' : '') + '</div><div class="m">' + esc([r.route_name, r.branch].filter(Boolean).join(' · ')) + '</div></div><span class="pill teal">' + r.doctors + ' doctors</span></div>';
+    }).join('');
+  } else {
+    box.innerHTML = '<button class="btn sec" onclick="editDoctor(\'\')">+ Add a doctor</button><input id="mq" class="mt" placeholder="Search by name, mobile or area" value="' + esc(S.mq || '') + '"><div id="mdl"></div>';
+    el('mq').addEventListener('input', function () { S.mq = this.value; drawDocList(); });
+    drawDocList();
+  }
+}
+function drawDocList() {
+  var q = (S.mq || '').trim().toLowerCase();
+  var list = S.m.doctors.filter(function (d) { return !q || (d.name + ' ' + d.phone + ' ' + (d.location || '') + ' ' + (d.clinic || '')).toLowerCase().indexOf(q) >= 0; });
+  el('mdl').innerHTML = '<div class="sub mt">' + list.length + ' doctors</div>' + list.slice(0, 80).map(function (d) {
+    var rs = d.routes.map(function (id) { var r = mRoute(id); return r ? 'R' + r.route_no : ''; }).filter(Boolean).join(', ');
+    var bad = !validPhone(d.phone);
+    return '<div class="doc" onclick="editDoctor(\'' + d.id + '\')"><div><div class="n">' + esc(d.name) + (d.status === 'inactive' ? ' <span class="pill">inactive</span>' : '') + '</div><div class="m">' +
+      (bad ? '<span style="color:var(--amber)">mobile needs fixing</span>' : esc(d.phone)) + (rs ? ' · ' + rs : ' · no route') + '</div></div></div>';
+  }).join('') + (list.length > 80 ? '<div class="sub">Search to see the rest.</div>' : '');
+}
+function branchOptions(sel) { return '<option value="">No branch</option>' + (S.m.branches || []).map(function (b) { return '<option' + (b === sel ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join(''); }
+function editRoute(id) {
+  var r = id ? mRoute(id) : { route_no: '', route_name: '', branch: '', status: 'active' };
+  var docs = id ? S.m.doctors.filter(function (d) { return d.routes.indexOf(id) >= 0; }) : [];
+  modal('<h2>' + (id ? 'Route ' + esc(r.route_no) : 'New route') + '</h2>' +
+    '<div class="row"><div><label>Route number</label><input id="er_no" value="' + esc(r.route_no) + '" inputmode="numeric"></div><div><label>Branch</label><select id="er_b">' + branchOptions(r.branch) + '</select></div></div>' +
+    '<label>Areas covered</label><input id="er_n" value="' + esc(r.route_name || '') + '" placeholder="e.g. BHADBHUT, BHESLI, DAHEJ">' +
+    (id ? '<label>Status</label><select id="er_s"><option value="active">Active</option><option value="inactive"' + (r.status === 'inactive' ? ' selected' : '') + '>Inactive (hidden from the team)</option></select>' : '') +
+    '<button class="btn mt" id="er_save">Save route</button>' +
+    (id ? '<div class="hr mt"></div><h3 class="mt">Doctors on this route (' + docs.length + ')</h3><input id="er_add" class="mt" placeholder="Add a doctor: type 2 letters of the name"><div id="er_addl"></div>' +
+      docs.map(function (d) { return '<div class="doc" style="cursor:default"><div><div class="n">' + esc(d.name) + '</div><div class="m">' + esc(d.location || '') + '</div></div><button class="btn sm ghost" onclick="routeDoc(\'' + d.id + '\',\'' + id + '\',false)">Remove</button></div>'; }).join('') : ''));
+  el('er_save').onclick = function () {
+    var body = { route_id: id, route_no: el('er_no').value, route_name: el('er_n').value, branch: el('er_b').value, status: el('er_s') ? el('er_s').value : 'active' };
+    api('saveRoute', { route: body }).then(function () { toast('Route saved'); closeModal(); afterMasterChange(); }).catch(function (e) { toast(e.message, true); });
+  };
+  if (id) el('er_add').addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase();
+    el('er_addl').innerHTML = q.length < 2 ? '' : S.m.doctors.filter(function (d) { return d.routes.indexOf(id) < 0 && (d.name + ' ' + d.phone).toLowerCase().indexOf(q) >= 0; }).slice(0, 8)
+      .map(function (d) { return '<div class="doc" onclick="routeDoc(\'' + d.id + '\',\'' + id + '\',true)"><div><div class="n">' + esc(d.name) + '</div><div class="m">' + esc(d.location || '') + '</div></div><span class="pill teal">Add</span></div>'; }).join('') || '<div class="sub">No doctor matches. Add the doctor under Doctors first.</div>';
+  });
+}
+function routeDoc(docId, routeId, add) {
+  var d = mDoc(docId); if (!d) return;
+  var routes = d.routes.filter(function (x) { return x !== routeId; }); if (add) routes.push(routeId);
+  saveDocObj(Object.assign({}, d, { routes: routes }), false, function () { toast(add ? 'Added to route' : 'Removed from route'); api('masters').then(function (m) { S.m = m; editRoute(routeId); drawMasters(); }); });
+}
+function mdSelects(prefix, iso) {
+  var mm = iso ? Number(iso.slice(5, 7)) : 0, dd = iso ? Number(iso.slice(8, 10)) : 0, h = '<div class="row"><select id="' + prefix + '_d"><option value="">Day</option>';
+  for (var i = 1; i <= 31; i++) h += '<option' + (i === dd ? ' selected' : '') + '>' + i + '</option>';
+  h += '</select><select id="' + prefix + '_m"><option value="">Month</option>' + MONTHS_FULL.map(function (m, j) { return '<option value="' + (j + 1) + '"' + (j + 1 === mm ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></div>';
+  return h;
+}
+function mdValue(prefix) { var d = el(prefix + '_d').value, m = el(prefix + '_m').value; if (!d && !m) return ''; if (!d || !m) return 'bad'; return ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); }
+function editDoctor(id) {
+  var d = id ? mDoc(id) : { name: '', phone: '', clinic: '', location: '', branch: '', bday: '', anniv: '', interval: 30, status: 'active', routes: [] };
+  modal('<h2>' + (id ? esc(d.name) : 'New doctor') + '</h2>' +
+    '<label>Name</label><input id="ed_n" value="' + esc(d.name) + '">' +
+    '<label>Mobile</label><input id="ed_p" inputmode="numeric" maxlength="14" value="' + esc(d.phone) + '">' +
+    '<div class="row"><div><label>Clinic or hospital</label><input id="ed_c" value="' + esc(d.clinic || '') + '"></div><div><label>Area</label><input id="ed_l" value="' + esc(d.location || '') + '"></div></div>' +
+    '<div class="row"><div><label>Branch</label><select id="ed_b">' + branchOptions(d.branch) + '</select></div><div><label>Visit every (days)</label><input id="ed_i" inputmode="numeric" value="' + d.interval + '"></div></div>' +
+    '<label>Birthday</label>' + mdSelects('ed_bd', d.bday) + '<label>Marriage anniversary</label>' + mdSelects('ed_an', d.anniv) +
+    '<label>Routes</label><div>' + S.m.routes.filter(function (r) { return r.status !== 'inactive' || d.routes.indexOf(r.route_id) >= 0; }).map(function (r) {
+      return '<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0;font-weight:500"><input type="checkbox" class="ed_r" value="' + r.route_id + '" style="width:auto"' + (d.routes.indexOf(r.route_id) >= 0 ? ' checked' : '') + '> Route ' + esc(r.route_no) + '</label>';
+    }).join('') + '</div>' +
+    (id ? '<label>Status</label><select id="ed_s"><option value="active">Active</option><option value="inactive"' + (d.status === 'inactive' ? ' selected' : '') + '>Inactive (hidden from the team)</option></select>' : '') +
+    '<button class="btn mt" id="ed_save">Save doctor</button>');
+  el('ed_save').onclick = function () {
+    var bd = mdValue('ed_bd'), an = mdValue('ed_an');
+    if (bd === 'bad' || an === 'bad') return toast('Pick both the day and the month', true);
+    var body = { id: id, name: el('ed_n').value, phone: el('ed_p').value, clinic: el('ed_c').value, location: el('ed_l').value, branch: el('ed_b').value,
+      interval: el('ed_i').value, bday: bd, anniv: an, status: el('ed_s') ? el('ed_s').value : 'active',
+      routes: Array.prototype.filter.call(document.querySelectorAll('.ed_r'), function (c) { return c.checked; }).map(function (c) { return c.value; }) };
+    if (!body.name.trim()) return toast('Enter the doctor\'s name', true);
+    if (!validPhone(body.phone)) return toast('Enter the doctor\'s real 10-digit mobile number', true);
+    if (!id) {
+      var alike = (S.m.doctors || []).filter(function (x) { return similarDoctors(body.name).some(function (y) { return y.id === x.id; }); });
+      if (alike.length && !confirm('These doctors look similar:\n' + alike.map(function (x) { return '• ' + x.name; }).join('\n') + '\n\nAdd a new doctor anyway?')) return;
+    }
+    saveDocObj(body, !id, function () { toast('Doctor saved'); closeModal(); afterMasterChange(); });
+  };
+}
+function saveDocObj(body, isNew, done) {
+  api('saveDoctorMaster', { doctor: body }).then(done).catch(function (e) {
+    if (e.code === 'confirm' && confirm(e.message)) { body.confirmed = true; return saveDocObj(body, isNew, done); }
+    toast(e.message, true);
+  });
+}
+function afterMasterChange() { viewMasters(S.mpart); loadBoot().catch(function () {}); }
 
 function viewInfo() { el('view').innerHTML = '<div class="card"><h2>Coming next</h2><div class="sub">The referral inbox for reception comes in the next phase. Until then, use Refer to log a walk-in referral.</div></div>'; }
 
