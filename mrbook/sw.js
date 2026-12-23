@@ -1,5 +1,5 @@
 /* Care & Cure MR booking: keeps the app opening without network. Data calls are never cached. */
-var CACHE = 'cc-mb-2';
+var CACHE = 'cc-mb-3';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './admin.html'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {

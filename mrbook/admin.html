@@ -181,13 +181,16 @@ function api(action, data) {
   if (!configured()) return Promise.reject(new Error('This page is not connected to its sheet yet. Put the web app address in admin.html (API_URL).'));
   var body = Object.assign({ action: action, session: S.session }, data || {});
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
-    .then(function (r) { return r.json(); }, function () { throw new Error('No internet connection. Please try again.'); })
+    .then(function (r) { return r.json().catch(function () { throw new Error('The booking system did not answer properly. Please try again in a minute.'); }); }, function () { throw new Error('No internet connection. Please try again.'); })
     .then(function (j) {
       if (!j.ok) { if (j.code === 'auth') signOutLocal(); var e = new Error(j.error || 'Something went wrong.'); e.code = j.code; throw e; }
       return j.data;
     });
 }
-function fail(e) { toast((e && e.message) || 'Something went wrong.', true); }
+function plain(m) { return !m || /null|undefined|is not an object|is not a function|properties of|Unexpected token|JSON/i.test(m) ? 'Something went wrong. Please tap Refresh and try again.' : m; }
+function fail(e) { toast(plain(e && e.message), true); }
+window.addEventListener('error', function (e) { toast(plain(e && e.message), true); });
+window.addEventListener('unhandledrejection', function (e) { toast(plain(e && e.reason && e.reason.message), true); });
 function busy(btn, on, label) { if (!btn) return; if (on) { btn._t = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || 'Saving…'; } else { btn.disabled = false; if (btn._t) btn.innerHTML = btn._t; } }
 function openModal(html) { $('modalBody').innerHTML = html; $('modal').classList.add('show'); }
 function closeModal() { $('modal').classList.remove('show'); S.editing = null; }
@@ -228,6 +231,12 @@ function todo() {
 
 /* ===== Render ===== */
 function render() {
+  try { renderInner(); } catch (err) {
+    $('app').innerHTML = '<div class="banner err">Something went wrong on this page. Please tap Refresh.</div><button class="btn" data-act="refresh">Refresh</button>';
+    if (window.console) console.warn(err);
+  }
+}
+function renderInner() {
   var on = !!(S.session && S.D);
   $('nav').classList.toggle('hide', !on); $('hdrBtn').classList.toggle('hide', !on);
   if (!S.session) { $('app').innerHTML = loginView(); return; }
