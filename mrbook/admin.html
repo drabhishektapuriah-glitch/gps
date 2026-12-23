@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#312e81">
+<meta name="robots" content="noindex">
+<title>MR visits · Hospital desk</title>
+<link rel="icon" href="icon-192.png">
+<style>
+
+:root{--ink:#1e1b3a;--ink2:#46426b;--muted:#77739a;--brand:#312e81;--brand2:#4338ca;--brand-l:#eef0ff;--bg:#f6f6fb;--line:#e4e3f0;
+  --free:#16a34a;--free-l:#e8f8ee;--gold:#d97706;--gold-l:#fff5e0;--red:#b91c1c;--red-l:#fdecec;--grey:#b9b7cc;--r:14px;
+  --shadow:0 1px 2px rgba(30,27,58,.06),0 8px 24px rgba(30,27,58,.06)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top b{font-size:16px;display:block}.top small{opacity:.85;font-size:12px}
+.top button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:650}
+.wrap{max-width:640px;margin:0 auto;padding:8px 14px 100px}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;border:0;background:none;padding:10px 4px 12px;font-size:12.5px;font-weight:650;color:var(--muted);position:relative}
+.nav button.on{color:var(--brand2)}
+.nav .dot{position:absolute;top:5px;left:calc(50% + 18px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;padding:0 5px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0;box-shadow:var(--shadow)}
+h2{font-size:17px;margin:0 0 6px}h3{font-size:15px;margin:14px 0 6px}
+.sub{color:var(--muted);font-size:13px}
+label{display:block;font-size:12.5px;font-weight:650;color:var(--ink2);margin:12px 0 5px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px;font:inherit;font-size:16px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand2)}
+textarea{min-height:64px;resize:vertical}
+.pinbox{font-size:26px;letter-spacing:12px;text-align:center;font-weight:700}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:13px;font-weight:700;background:var(--brand2);color:#fff;width:100%}
+.btn.sec{background:var(--brand-l);color:var(--brand)}.btn.ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink2)}
+.btn.red{background:var(--red-l);color:var(--red)}.btn.green{background:var(--free);color:#fff}
+.btn.sm{width:auto;padding:8px 12px;font-size:13px;border-radius:9px;display:inline-flex}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pill{display:inline-block;white-space:nowrap;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#eeedf6;color:var(--muted)}
+.pill.green{background:var(--free-l);color:var(--free)}.pill.gold{background:var(--gold-l);color:var(--gold)}.pill.red{background:var(--red-l);color:var(--red)}.pill.blue{background:var(--brand-l);color:var(--brand2)}
+.banner{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px}
+.banner.info{background:var(--brand-l);color:var(--brand)}.banner.warn{background:var(--gold-l);color:#92400e}.banner.err{background:var(--red-l);color:var(--red)}.banner.ok{background:var(--free-l);color:#14532d}
+.hide{display:none!important}
+.center{text-align:center}
+/* date strip */
+.dates{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.dt{flex:0 0 auto;width:66px;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:7px 4px;text-align:center;scroll-snap-align:start}
+.dt .w{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.dt .d{font-size:21px;font-weight:800;line-height:1.1}
+.dt .m{font-size:11px;color:var(--muted)}
+.dt .f{margin-top:4px;font-size:10.5px;font-weight:700;border-radius:8px;padding:1px 0;background:var(--free-l);color:var(--free)}
+.dt .f.none{background:#f0eff6;color:var(--muted)}.dt .f.mine{background:var(--gold-l);color:var(--gold)}
+.dt.on{border-color:var(--brand2);background:var(--brand2);color:#fff}.dt.on .w,.dt.on .m{color:#dcdcff}
+.dt.full{opacity:.6}
+/* theatre */
+.theatre{background:linear-gradient(180deg,#1f1b4d,#2b2770 60%,#332f80);border-radius:18px;padding:16px 12px 18px;color:#fff;margin:8px 0 6px;box-shadow:var(--shadow)}
+.screen{margin:0 auto 6px;width:86%;height:34px;border-radius:50% 50% 8px 8px/100% 100% 8px 8px;background:linear-gradient(180deg,#fff,#c7c8ff);color:#2b2770;font-size:12px;font-weight:800;letter-spacing:1.5px;display:flex;align-items:center;justify-content:center;text-transform:uppercase;box-shadow:0 8px 24px rgba(160,165,255,.45)}
+.glow{height:14px;margin:0 auto 14px;width:80%;background:radial-gradient(ellipse at top,rgba(199,200,255,.35),transparent 70%)}
+.daytitle{text-align:center;font-weight:700;margin-bottom:12px;font-size:14px;opacity:.92}
+.seats{display:flex;justify-content:center;gap:8px;flex-wrap:nowrap}
+.seat{flex:1;max-width:84px;border:0;background:none;padding:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:5px}
+.seat .s{width:100%;aspect-ratio:1/0.92;border-radius:14px 14px 6px 6px;position:relative;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;transition:transform .12s}
+.seat .s:before,.seat .s:after{content:"";position:absolute;bottom:4px;width:6px;height:46%;border-radius:4px;background:rgba(0,0,0,.18)}
+.seat .s:before{left:-3px}.seat .s:after{right:-3px}
+.seat .t{font-size:12px;font-weight:700;opacity:.95}
+.seat .l{font-size:10.5px;opacity:.8;min-height:14px}
+.seat.free .s{background:#22c55e;color:#06351a;box-shadow:0 0 0 2px rgba(255,255,255,.25) inset}
+.seat.free:active .s{transform:scale(.94)}
+.seat.taken .s{background:#5b5891;color:#c8c6e8}
+.seat.mine .s{background:#f59e0b;color:#3b2300;box-shadow:0 0 0 3px #fde68a}
+.seat.closed .s{background:repeating-linear-gradient(45deg,#7f1d1d,#7f1d1d 6px,#991b1b 6px,#991b1b 12px);color:#fecaca}
+.seat.past .s{background:#3d3a73;color:#7f7cb3}
+.seat.sel .s{outline:3px solid #fff;outline-offset:2px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:11.5px;opacity:.9}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-2px}
+.closedday{text-align:center;padding:18px 6px;color:#fecaca;font-weight:700}
+/* bookings */
+.bk{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:13px;margin:10px 0;box-shadow:var(--shadow)}
+.bk.up{border-left:4px solid var(--gold)}.bk.cx{border-left:4px solid var(--red)}
+.bk .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bk .when{font-weight:800;font-size:16px}
+.mini{font-size:13px;color:var(--ink2);margin-top:6px}
+.mini div{padding:3px 0;border-top:1px dashed var(--line)}
+/* offer editor */
+.prow{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#fcfcff}
+.prow .ph{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;color:var(--ink2)}
+.x{border:0;background:var(--red-l);color:var(--red);border-radius:8px;width:30px;height:30px;font-weight:800}
+.calc{margin-top:8px;font-size:13px;background:var(--free-l);color:#14532d;border-radius:9px;padding:7px 10px}
+.calc.low{background:var(--gold-l);color:#92400e}
+.chipset{display:flex;gap:6px;flex-wrap:wrap}
+.chipset button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:650;color:var(--ink2)}
+.chipset button.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(20,18,45,.5);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.modal.show{display:flex}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1e1b3a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90%;text-align:center}
+.toast.show{opacity:1}.toast.err{background:var(--red)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:14px}.kv b{color:var(--muted);font-weight:650;font-size:13px}
+.empty{color:var(--muted);text-align:center;padding:22px 8px}
+.spin{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(0,0,0,.12);border-top-color:var(--brand2);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.wrap{max-width:900px}
+.seats.adm{gap:6px}
+.seat.adm .s{aspect-ratio:auto;min-height:62px;font-size:12px;flex-direction:column;padding:6px 4px;line-height:1.15;text-align:center;word-break:break-word}
+.seat.adm .s small{display:block;font-weight:600;font-size:10px;opacity:.85}
+.seat.adm.taken .s{background:#e0e7ff;color:#1e1b4b}
+.seat.adm.visited .s{background:#bbf7d0;color:#14532d}
+.seat.adm.requested .s{background:#fde68a;color:#78350f}
+.seat.adm.noshow .s{background:#fecaca;color:#7f1d1d}
+.seat.adm.free .s{background:#22c55e33;color:#bbf7d0;box-shadow:0 0 0 2px #22c55e inset}
+.seat.adm.past .s{background:#3d3a73;color:#8f8cc3}
+.seat.adm:disabled{opacity:1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow)}
+.tile .n{font-size:22px;font-weight:800}.tile .k{font-size:12px;color:var(--muted);font-weight:650}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff}
+th,td{text-align:left;padding:8px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:700;background:#fafaff;position:sticky;top:0}
+td.num,th.num{text-align:right;white-space:nowrap}
+.good{color:var(--free);font-weight:700}.bad{color:var(--red);font-weight:700}
+.list .it{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;box-shadow:var(--shadow)}
+.list .it .nm{font-weight:700}.list .it .meta{font-size:12.5px;color:var(--muted)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.tabs button{flex:0 0 auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-weight:650;font-size:13.5px;color:var(--ink2)}
+.tabs button.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.chk{display:flex;gap:6px;flex-wrap:wrap}.chk label{display:flex;align-items:center;gap:5px;margin:0;font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:6px 11px;background:#fff}
+.chk input{width:auto}
+.qr{background:#fff;padding:14px;border-radius:14px;display:inline-block;border:1px solid var(--line)}
+.sw{display:flex;align-items:flex-start;gap:10px;margin:12px 0}.sw input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
+@media print{.top,.nav,.btns,.tabs,.noprint{display:none!important}.wrap{padding:0}.card,.tile{box-shadow:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="top"><div><b id="hdrTitle">MR visits</b><small id="hdrSub">Hospital desk</small></div><button id="hdrBtn" class="hide" data-act="refresh">Refresh</button></div>
+<div class="wrap" id="app"><div class="empty"><span class="spin"></span></div></div>
+<div class="nav hide" id="nav"></div>
+<div class="modal" id="modal"><div class="sheet"><div class="grab"></div><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* ===== Settings ===== */
+var API_URL = 'https://script.google.com/macros/s/AKfycbxh2OapE6QQ7COoAc9K0mQ7NzqQVRAKPnV-FH9g0UGpb-OuivQpHliLkyxmV2UPNgCK/exec'; // the Apps Script web app address, ending in /exec
+
+/* ===== State ===== */
+var S = { session: localStorage.getItem('mba_session') || '', user: null, D: null, view: 'cal', sel: '', month: '', R: null, mrq: '', editing: null, todoTab: 'req' };
+try { S.user = JSON.parse(localStorage.getItem('mba_user') || 'null'); } catch (e) {}
+
+/* ===== Helpers ===== */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m, err) { var t = $('toast'); t.textContent = m; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = 'toast'; }, 3200); }
+function cid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function t12(t) { var m = String(t || '').split(':'); var h = +m[0]; if (isNaN(h)) return t || ''; return (h % 12 || 12) + ':' + m[1] + ' ' + (h < 12 ? 'AM' : 'PM'); }
+function configured() { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API_URL); }
+function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
+function money(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+function landed(mrp, ptr, sch, sv) {
+  mrp = num(mrp); ptr = num(ptr); sv = num(sv);
+  if (!mrp && !ptr) return null;
+  var base = ptr || mrp * 0.85;
+  if (sch === 'lp' && sv > 0) base = base * (1 - Math.min(sv, 100) / 100);
+  if (sch === 'fq' && sv > 0) base = base * (sv / (sv + 1));
+  return { landed: Math.round(base * 100) / 100, ben: mrp ? Math.round((mrp - base) / mrp * 1000) / 10 : null };
+}
+var DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function wd(day) { var m = day.split('-'); return new Date(Date.UTC(+m[0], +m[1] - 1, +m[2])).getUTCDay(); }
+function addDays(day, n) { var m = day.split('-'); return new Date(Date.UTC(+m[0], +m[1] - 1, +m[2] + n)).toISOString().slice(0, 10); }
+function lbl(day) { var m = day.split('-'); return DN[wd(day)] + ' ' + (+m[2]) + ' ' + MN[+m[1] - 1]; }
+function nowIST() { return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 16).replace('T', ' '); }
+function slotPassed(day, time) { return (day + ' ' + time) <= nowIST(); }
+function digits(v) { var d = String(v || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; }
+function wa(mobile, text) { return 'https://wa.me/91' + digits(mobile) + '?text=' + encodeURIComponent(text); }
+function mrLink(mobile) { var u = (S.D && S.D.config.APP_URL) || ''; return mobile ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 'm=' + digits(mobile) : u; }
+
+function api(action, data) {
+  if (!configured()) return Promise.reject(new Error('This page is not connected to its sheet yet. Put the web app address in admin.html (API_URL).'));
+  var body = Object.assign({ action: action, session: S.session }, data || {});
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+    .then(function (r) { return r.json(); }, function () { throw new Error('No internet connection. Please try again.'); })
+    .then(function (j) {
+      if (!j.ok) { if (j.code === 'auth') signOutLocal(); var e = new Error(j.error || 'Something went wrong.'); e.code = j.code; throw e; }
+      return j.data;
+    });
+}
+function fail(e) { toast((e && e.message) || 'Something went wrong.', true); }
+function busy(btn, on, label) { if (!btn) return; if (on) { btn._t = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || 'Saving…'; } else { btn.disabled = false; if (btn._t) btn.innerHTML = btn._t; } }
+function openModal(html) { $('modalBody').innerHTML = html; $('modal').classList.add('show'); }
+function closeModal() { $('modal').classList.remove('show'); S.editing = null; }
+$('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+function signOutLocal() { S.session = ''; S.user = null; S.D = null; localStorage.removeItem('mba_session'); localStorage.removeItem('mba_user'); render(); }
+
+/* ===== Data ===== */
+function load(quiet) {
+  if (!S.session) { render(); return Promise.resolve(); }
+  if (!quiet && !S.D) $('app').innerHTML = '<div class="empty"><span class="spin"></span> Loading…</div>';
+  return api('adminData').then(function (d) { S.D = d; if (!S.sel) S.sel = d.today; if (!S.month) S.month = d.today.slice(0, 7); render(); })
+    .catch(function (e) { if (e.code !== 'auth') $('app').innerHTML = '<div class="banner err">' + esc(e.message) + '</div><button class="btn" data-act="refresh">Try again</button>'; });
+}
+var LIVE = ['Booked', 'Requested', 'Visited', 'No-show'];
+function bookingsOn(day) { return S.D.bookings.filter(function (b) { return b.date === day; }); }
+function liveAt(day, n) { return S.D.bookings.filter(function (b) { return b.date === day && Number(b.slot_no) === n && LIVE.indexOf(b.status) >= 0; })[0]; }
+function blockAt(day, n) { return S.D.blocks.filter(function (b) { return b.date === day && (!b.slot_no || Number(b.slot_no) === n); })[0]; }
+function dayBlock(day) { return S.D.blocks.filter(function (b) { return b.date === day && !b.slot_no; })[0]; }
+function calDays() {
+  var D = S.D, out = [], days = D.config.DAYS.split(',').map(Number), t = D.today, ahead = Number(D.config.BOOK_AHEAD_DAYS) || 14;
+  for (var i = -7; i <= ahead; i++) { var d = addDays(t, i); if (days.indexOf(wd(d)) >= 0 || bookingsOn(d).length) out.push(d); }
+  return out;
+}
+function mrById(id) { return S.D.mrs.filter(function (m) { return m.mr_id === id; })[0] || {}; }
+function offersOf(id) { return S.D.offers.filter(function (o) { return o.booking_id === id; }); }
+function bensOf(id) { return S.D.benefits.filter(function (o) { return o.booking_id === id; }); }
+function bookingById(id) { return S.D.bookings.filter(function (b) { return b.booking_id === id; })[0]; }
+function todo() {
+  var D = S.D;
+  var nowS = nowIST();
+  return {
+    req: D.bookings.filter(function (b) { return b.status === 'Requested' && (b.date + ' ' + b.time) > nowS; }),
+    mark: D.bookings.filter(function (b) { return b.status === 'Booked' && slotPassed(b.date, b.time); }),
+    notify: D.bookings.filter(function (b) { return b.status === 'Cancelled by hospital' && !b.notified; }),
+    promised: D.benefits.filter(function (x) { return x.status === 'Promised'; })
+  };
+}
+
+/* ===== Render ===== */
+function render() {
+  var on = !!(S.session && S.D);
+  $('nav').classList.toggle('hide', !on); $('hdrBtn').classList.toggle('hide', !on);
+  if (!S.session) { $('app').innerHTML = loginView(); return; }
+  if (!S.D) return;
+  $('hdrSub').textContent = S.D.me.name + (S.D.me.role === 'admin' ? ' · admin' : ' · staff');
+  var T = todo(), dot = T.req.length + T.mark.length + T.notify.length;
+  var items = [['cal', 'Calendar'], ['todo', 'To do'], ['report', 'Report'], ['mrs', 'MRs'], ['more', 'Share & settings']];
+  $('nav').innerHTML = items.map(function (i) { return '<button data-act="nav" data-v="' + i[0] + '" class="' + (S.view === i[0] ? 'on' : '') + '">' + i[1] + (i[0] === 'todo' && dot ? '<span class="dot">' + dot + '</span>' : '') + '</button>'; }).join('');
+  var v = S.view;
+  $('app').innerHTML = v === 'todo' ? todoView() : v === 'report' ? reportView() : v === 'mrs' ? mrsView() : v === 'more' ? moreView() : calView();
+  if (v === 'cal') { var x = document.querySelector('.dt.on'); if (x && x.scrollIntoView) x.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+  if (v === 'more') drawQR();
+  if (v === 'report' && !S.R) loadReport();
+}
+function loginView() {
+  return '<div class="card"><h2>Hospital sign in</h2><div class="sub">For the doctor and the front desk. MRs book on the MR page.</div>' +
+    (configured() ? '' : '<div class="banner err">Not connected yet. Put the web app address in admin.html (API_URL).</div>') +
+    '<label>Mobile number</label><input id="lph" type="tel" inputmode="numeric" maxlength="14">' +
+    '<label>PIN</label><input id="lpin" class="pinbox" type="password" inputmode="numeric" maxlength="6">' +
+    '<div class="btns"><button class="btn" data-act="login">Sign in</button></div></div>';
+}
+
+function calView() {
+  var D = S.D, days = calDays(), h = '', T = todo();
+  if (T.req.length) h += '<div class="banner info">' + T.req.length + ' MR' + (T.req.length > 1 ? 's are' : ' is') + ' asking for an extra visit this month. <button class="btn sm sec" data-act="nav" data-v="todo">Answer</button></div>';
+  if (T.mark.length) h += '<div class="banner warn">' + T.mark.length + ' past visit' + (T.mark.length > 1 ? 's are' : ' is') + ' not marked yet. <button class="btn sm sec" data-act="nav" data-v="todo">Mark them</button></div>';
+  if (T.notify.length) h += '<div class="banner err">' + T.notify.length + ' MR' + (T.notify.length > 1 ? 's have' : ' has') + ' not been told about a cancellation. <button class="btn sm sec" data-act="nav" data-v="todo">Tell them</button></div>';
+  h += '<div class="dates">' + days.map(function (d) {
+    var p = lbl(d).split(' '), live = bookingsOn(d).filter(function (b) { return LIVE.indexOf(b.status) >= 0; }).length, cl = dayBlock(d);
+    var tag = cl ? '<div class="f none">Closed</div>' : '<div class="f' + (live ? ' mine' : '') + '">' + live + '/' + D.rules.perDay + '</div>';
+    return '<button class="dt' + (d === S.sel ? ' on' : '') + '" data-act="day" data-v="' + d + '"><div class="w">' + (d === D.today ? 'Today' : p[0]) + '</div><div class="d">' + p[1] + '</div><div class="m">' + p[2] + '</div>' + tag + '</button>';
+  }).join('') + '</div>';
+  var day = S.sel, cl = dayBlock(day), times = D.rules.slots, past = day < D.today;
+  h += '<div class="theatre"><div class="screen">Doctor\'s cabin</div><div class="glow"></div><div class="daytitle">' + esc(lbl(day)) + (cl ? ' · Closed: ' + esc(cl.reason) : '') + '</div><div class="seats adm">';
+  h += times.map(function (t, i) {
+    var n = i + 1, b = liveAt(day, n), bl = blockAt(day, n), cls, inner;
+    if (b) { cls = b.status === 'Visited' ? 'visited' : b.status === 'No-show' ? 'noshow' : b.status === 'Requested' ? 'requested' : 'taken'; inner = esc(b.mr_name) + '<small>' + (b.status === 'Requested' ? 'Asking · ' : '') + esc(b.company) + '</small>'; }
+    else if (bl) { cls = 'closed'; inner = 'Closed<small>' + esc(bl.reason) + '</small>'; }
+    else if (past || slotPassed(day, t)) { cls = 'past'; inner = 'Empty'; }
+    else { cls = 'free'; inner = 'Free'; }
+    return '<button class="seat adm ' + cls + '" data-act="seat" data-n="' + n + '"><div class="s">' + inner + '</div><div class="t">' + t12(t) + '</div><div class="l">Slot ' + n + '</div></button>';
+  }).join('') + '</div><div class="legend"><span><i style="background:#e0e7ff"></i>Booked</span><span><i style="background:#fde68a"></i>Asking</span><span><i style="background:#bbf7d0"></i>Visited</span><span><i style="background:#fecaca"></i>Missed</span><span><i style="background:#22c55e"></i>Free</span><span><i style="background:#991b1b"></i>Closed</span></div></div>';
+  // day list
+  var list = bookingsOn(day).sort(function (a, b) { return Number(a.slot_no) - Number(b.slot_no) || a.created_at.localeCompare(b.created_at); });
+  if (list.length) h += '<h3>Bookings on ' + esc(lbl(day)) + '</h3><div class="list">' + list.map(bookingRow).join('') + '</div>';
+  var btns = '';
+  if (!past) {
+    btns += cl ? (S.D.me.role === 'admin' ? '<button class="btn sm sec" data-act="unblock" data-id="' + esc(cl.block_id) + '">Open this day again</button>' : '')
+      : (S.D.me.role === 'admin' ? '<button class="btn sm red" data-act="closeDay">Close the whole day</button>' : '');
+    var upc = list.filter(function (b) { return b.status === 'Booked'; });
+    if (upc.length) btns += '<button class="btn sm ghost" data-act="remind">Send reminders (' + upc.length + ')</button>';
+  }
+  if (btns) h += '<div class="btns noprint">' + btns + '</div>';
+  return h;
+}
+function statusPill(st) {
+  return { 'Booked': '<span class="pill gold">Booked</span>', 'Visited': '<span class="pill green">Visited</span>', 'No-show': '<span class="pill red">Missed</span>',
+    'Cancelled by MR': '<span class="pill">MR cancelled</span>', 'Cancelled by hospital': '<span class="pill red">You cancelled</span>',
+    'Requested': '<span class="pill blue">Asking for extra visit</span>', 'Declined': '<span class="pill red">You declined</span>' }[st] || '<span class="pill">' + esc(st) + '</span>';
+}
+function bookingRow(b) {
+  var o = offersOf(b.booking_id).length, n = bensOf(b.booking_id).length;
+  return '<div class="it" data-act="open" data-id="' + esc(b.booking_id) + '" style="cursor:pointer"><div><div class="nm">' + t12(b.time) + ' · ' + esc(b.mr_name) + '</div><div class="meta">' + esc(b.company) + ' · ' + esc(b.label || lbl(b.date)) +
+    (o ? ' · ' + o + ' price' + (o > 1 ? 's' : '') : '') + (n ? ' · ' + n + ' benefit' + (n > 1 ? 's' : '') : '') + (b.purpose ? ' · ' + esc(b.purpose) : '') + '</div></div>' + statusPill(b.status) + '</div>';
+}
+
+/* ===== Seat / booking sheet ===== */
+function seatTap(n) {
+  var day = S.sel, b = liveAt(day, n), bl = blockAt(day, n), t = S.D.rules.slots[n - 1];
+  if (b) return openBooking(b.booking_id);
+  if (bl) {
+    openModal('<h2>' + esc(lbl(day)) + ' · ' + t12(t) + ' is closed</h2><div class="sub">Reason: ' + esc(bl.reason) + '</div>' +
+      (S.D.me.role === 'admin' ? '<div class="btns"><button class="btn sec" data-act="unblock" data-id="' + esc(bl.block_id) + '">Open it again</button></div>' : '') + '<div class="btns"><button class="btn ghost" data-act="close">Close</button></div>');
+    return;
+  }
+  if (day < S.D.today || slotPassed(day, t)) { toast('This slot is over.'); return; }
+  openModal('<h2>' + esc(lbl(day)) + ' · ' + t12(t) + ' is free</h2>' +
+    '<h3>Book it for an MR</h3><label>Find MR by name, company or mobile</label><input id="fmr" list="mrlist" placeholder="Start typing" autocomplete="off">' +
+    '<datalist id="mrlist">' + S.D.mrs.filter(function (m) { return m.status === 'active'; }).map(function (m) { return '<option value="' + esc(m.name + ' · ' + m.company + ' · ' + m.mobile) + '">'; }).join('') + '</datalist>' +
+    '<div class="sub">New MR? Type their details instead:</div><div class="row"><div><label>Mobile</label><input id="nmob" type="tel" inputmode="numeric"></div><div><label>Name</label><input id="nname"></div><div><label>Company</label><input id="nco"></div></div>' +
+    '<label>Purpose (optional)</label><input id="npur">' +
+    '<div class="btns"><button class="btn" data-act="adminBook" data-n="' + n + '">Book slot ' + n + '</button></div>' +
+    (S.D.me.role === 'admin' ? '<h3>Or close this slot</h3><label>Reason</label><input id="blr" placeholder="e.g. Surgery, meeting"><div class="btns"><button class="btn red" data-act="closeSlot" data-n="' + n + '">Close slot ' + n + '</button></div>' : '') +
+    '<div class="btns"><button class="btn ghost" data-act="close">Cancel</button></div>');
+}
+function openBooking(id) {
+  var b = bookingById(id); if (!b) return;
+  var m = mrById(b.mr_id), offers = offersOf(id), bens = bensOf(id), due = slotPassed(b.date, b.time) || b.date < S.D.today;
+  var h = '<h2>' + esc(b.mr_name) + '</h2><div class="sub">' + esc(b.company) + (m.division ? ' · ' + esc(m.division) : '') + '</div>' +
+    '<div class="kv" style="margin-top:10px"><b>When</b><span>' + esc(lbl(b.date)) + ' · ' + t12(b.time) + ' (slot ' + esc(b.slot_no) + ')</span><b>Status</b><span>' + statusPill(b.status) + (b.notified ? ' <span class="pill blue">told by ' + esc(b.notified) + '</span>' : '') + '</span>' +
+    '<b>Mobile</b><span>' + esc(b.mobile) + '</span>' + (m.email ? '<b>Email</b><span>' + esc(m.email) + '</span>' : '') + (m.territory ? '<b>Area</b><span>' + esc(m.territory) + '</span>' : '') +
+    (b.purpose ? '<b>Purpose</b><span>' + esc(b.purpose) + '</span>' : '') + (b.cancel_reason ? '<b>Reason</b><span>' + esc(b.cancel_reason) + '</span>' : '') +
+    '<b>This month</b><span>' + monthVisits(b.mr_id, b.date) + ' visit' + (monthVisits(b.mr_id, b.date) === 1 ? '' : 's') + ' booked or done</span>' +
+    (b.pharmacom_sub_id ? '<b>PharmaCom</b><span>In approval queue</span>' : '') + (m.noshows ? '<b>Missed</b><span class="bad">' + m.noshows + ' booked visit' + (m.noshows > 1 ? 's' : '') + '</span>' : '') + '</div>';
+  h += '<div class="btns"><a class="btn sm ghost" href="tel:+91' + esc(digits(b.mobile)) + '">Call</a><a class="btn sm ghost" target="_blank" rel="noopener" href="' + esc(wa(b.mobile, 'Hello ' + b.mr_name + ', ')) + '">WhatsApp</a><button class="btn sm ghost" data-act="history" data-id="' + esc(b.mr_id) + '">Past visits</button></div>';
+  h += '<h3>Prices &amp; schemes</h3>' + (offers.length ? '<div class="tw"><table><tr><th>Brand</th><th class="num">MRP</th><th class="num">PTR</th><th>Scheme</th><th class="num">Landed</th><th class="num">Benefit</th></tr>' + offers.map(function (o) {
+    return '<tr><td><b>' + esc(o.brand) + '</b>' + (o.generic ? '<br><small>' + esc(o.generic) + '</small>' : '') + (o.min_qty ? '<br><small>Min ' + esc(o.min_qty) + '</small>' : '') + '</td><td class="num">' + esc(o.mrp) + '</td><td class="num">' + esc(o.ptr) + '</td><td>' + esc(schemeText(o)) + '</td><td class="num">' + esc(o.landed) + '</td><td class="num">' + (o.benefit_pct ? esc(o.benefit_pct) + '%' : '') + '</td></tr>';
+  }).join('') + '</table></div>' : '<div class="sub">None entered yet.</div>');
+  h += '<h3>Benefits assured</h3>' + (bens.length ? bens.map(benLine).join('') : '<div class="sub">None yet.</div>');
+  var a = '';
+  if (b.status === 'Requested' && S.D.me.role === 'admin') a += '<button class="btn sm green" data-act="approve" data-id="' + esc(id) + '">Approve extra visit</button><button class="btn sm red" data-act="decline" data-id="' + esc(id) + '">Decline</button>';
+  if (b.status !== 'Cancelled by MR' && b.status !== 'Cancelled by hospital' && b.status !== 'Declined') a += '<button class="btn sm sec" data-act="editOffer" data-id="' + esc(id) + '">Edit prices &amp; benefits</button>';
+  if (b.status === 'Booked' && due) a += '<button class="btn sm green" data-act="visit" data-v="Visited" data-id="' + esc(id) + '">Mark visited</button><button class="btn sm red" data-act="visit" data-v="No-show" data-id="' + esc(id) + '">Did not come</button>';
+  if ((b.status === 'Visited' || b.status === 'No-show')) a += '<button class="btn sm ghost" data-act="visit" data-v="Booked" data-id="' + esc(id) + '">Undo mark</button>';
+  if (b.status === 'Visited' && S.D.config.SEND_TO_PHARMACOM === 'YES' && !b.pharmacom_sub_id && S.D.me.role === 'admin') a += '<button class="btn sm ghost" data-act="toPharmacom" data-id="' + esc(id) + '">Send to PharmaCom queue</button>';
+  if (b.status === 'Booked' && !due) a += '<button class="btn sm red" data-act="cancelB" data-id="' + esc(id) + '">Cancel this booking</button>';
+  if (b.status === 'Cancelled by hospital' || b.status === 'Declined') a += '<a class="btn sm green" target="_blank" rel="noopener" data-act="told" data-id="' + esc(id) + '" href="' + esc(wa(b.mobile, cancelText(b))) + '">Tell MR on WhatsApp</a>';
+  h += '<label>Note for yourself</label><textarea id="anote">' + esc(b.admin_note || '') + '</textarea>';
+  h += '<div class="btns">' + a + '</div><div class="btns"><button class="btn ghost" data-act="close">Close</button></div>';
+  openModal(h);
+}
+function monthVisits(mrId, day) { return S.D.bookings.filter(function (b) { return b.mr_id === mrId && b.date.slice(0, 7) === day.slice(0, 7) && ['Booked', 'Visited', 'No-show'].indexOf(b.status) >= 0; }).length; }
+function schemeText(o) { return o.scheme === 'fq' && o.scheme_value ? 'Buy ' + o.scheme_value + ' get 1' : o.scheme === 'lp' && o.scheme_value ? o.scheme_value + '% off' : o.scheme === 'act' ? 'Activity: ' + (o.activity || '') : '—'; }
+function benLine(x) {
+  var opts = S.D.benefitStatus.map(function (s) { return '<option' + (s === x.status ? ' selected' : '') + '>' + s + '</option>'; }).join('');
+  return '<div class="prow"><div><b>' + esc(x.type) + ':</b> ' + esc(x.description) + (x.condition ? '<div class="sub">On: ' + esc(x.condition) + '</div>' : '') + (x.value_rs ? '<div class="sub">About ' + money(num(x.value_rs)) + '</div>' : '') + '</div>' +
+    '<div class="row" style="margin-top:6px"><div><select data-act="benStatus" data-id="' + esc(x.benefit_id) + '">' + opts + '</select></div><div><input type="date" data-act="benDue" data-id="' + esc(x.benefit_id) + '" value="' + esc(x.due_date || '') + '" title="Due by"></div></div></div>';
+}
+function cancelText(b) {
+  if (b.status === 'Declined') return 'Dear ' + b.mr_name + ', your request for an extra visit on ' + lbl(b.date) + ' at ' + t12(b.time) + ' was not approved (' + (b.cancel_reason || '') + '). You can book in the next month here: ' + mrLink(b.mobile);
+  return 'Dear ' + b.mr_name + ', your appointment at ' + S.D.config.HOSPITAL_NAME + ' on ' + lbl(b.date) + ' at ' + t12(b.time) + ' has been cancelled' + (b.cancel_reason ? ' (' + b.cancel_reason + ')' : '') + '. Sorry for the trouble. Please book another slot here: ' + mrLink(b.mobile);
+}
+function remindText(b) {
+  return 'Dear ' + b.mr_name + ', a reminder of your appointment at ' + S.D.config.HOSPITAL_NAME + ' on ' + lbl(b.date) + ' at ' + t12(b.time) + '. ' + S.D.config.VENUE + '. Please add your prices and schemes before you come: ' + mrLink(b.mobile);
+}
+function cancelSheet(id) {
+  var b = bookingById(id);
+  openModal('<h2>Cancel ' + esc(b.mr_name) + '\'s visit?</h2><div class="sub">' + esc(lbl(b.date)) + ' at ' + t12(b.time) + '. The MR sees your reason the next time they open the page' + (S.D.config.EMAIL_ON_CANCEL === 'YES' ? ', and gets an email if they gave one' : '') + '.</div>' +
+    '<label>Reason the MR will see</label><input id="cxr" placeholder="e.g. Emergency surgery" maxlength="300">' +
+    '<div class="btns"><button class="btn red" data-act="confirmCancel" data-id="' + esc(id) + '">Cancel the booking</button></div><div class="btns"><button class="btn ghost" data-act="close">Keep it</button></div>');
+}
+function notifyList(list, title) {
+  if (!list.length) { closeModal(); return; }
+  openModal('<h2>' + esc(title) + '</h2><div class="sub">Tap each one to open WhatsApp with the message ready. You press Send in WhatsApp.</div><div class="list">' + list.map(function (c) {
+    return '<div class="it"><div><div class="nm">' + esc(c.mr) + '</div><div class="meta">' + esc(c.when) + (c.emailed ? ' · emailed' : '') + '</div></div><a class="btn sm green" target="_blank" rel="noopener" data-act="told" data-id="' + esc(c.booking_id) + '" href="' + esc(wa(c.mobile, c.text)) + '">WhatsApp</a></div>';
+  }).join('') + '</div><div class="btns"><button class="btn ghost" data-act="close">Done</button></div>');
+}
+
+/* ===== To do ===== */
+function todoView() {
+  var T = todo(), tab = S.todoTab, h = '<div class="tabs">' + [['req', 'Extra visit requests', T.req.length], ['mark', 'Mark visits', T.mark.length], ['notify', 'Tell MRs', T.notify.length], ['promised', 'Promised benefits', T.promised.length]].map(function (t) {
+    return '<button data-act="todoTab" data-v="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + ' · ' + t[2] + '</button>';
+  }).join('') + '</div>';
+  if (tab === 'req') h += T.req.length ? '<div class="sub">These MRs already have a visit this month and are asking for another. The seat is held until you answer.</div><div class="list">' + T.req.map(function (b) {
+    return '<div class="it"><div><div class="nm">' + esc(b.mr_name) + '</div><div class="meta">' + esc(b.company) + ' · ' + esc(lbl(b.date)) + ' ' + t12(b.time) + (b.purpose ? ' · ' + esc(b.purpose) : '') + '</div></div><div class="btns" style="margin:0">' +
+      (S.D.me.role === 'admin' ? '<button class="btn sm green" data-act="approve" data-id="' + esc(b.booking_id) + '">Approve</button><button class="btn sm red" data-act="decline" data-id="' + esc(b.booking_id) + '">Decline</button>' : '<span class="pill blue">Doctor decides</span>') + '</div></div>';
+  }).join('') + '</div>' : '<div class="empty">No requests waiting.</div>';
+  if (tab === 'mark') h += T.mark.length ? '<div class="sub">These visits are over. Mark each as visited or missed. Missed visits count towards the pause rule.</div><div class="list">' + T.mark.map(function (b) {
+    return '<div class="it"><div><div class="nm">' + esc(b.mr_name) + '</div><div class="meta">' + esc(b.company) + ' · ' + esc(lbl(b.date)) + ' ' + t12(b.time) + '</div></div><div class="btns" style="margin:0"><button class="btn sm green" data-act="visit" data-v="Visited" data-id="' + esc(b.booking_id) + '">Visited</button><button class="btn sm red" data-act="visit" data-v="No-show" data-id="' + esc(b.booking_id) + '">Missed</button></div></div>';
+  }).join('') + '</div>' : '<div class="empty">All past visits are marked.</div>';
+  if (tab === 'notify') h += T.notify.length ? '<div class="list">' + T.notify.map(function (b) {
+    return '<div class="it"><div><div class="nm">' + esc(b.mr_name) + '</div><div class="meta">' + esc(lbl(b.date)) + ' ' + t12(b.time) + ' · ' + esc(b.cancel_reason) + '</div></div><div class="btns" style="margin:0"><a class="btn sm green" target="_blank" rel="noopener" data-act="told" data-id="' + esc(b.booking_id) + '" href="' + esc(wa(b.mobile, cancelText(b))) + '">WhatsApp</a><button class="btn sm ghost" data-act="toldCall" data-id="' + esc(b.booking_id) + '">I called</button></div></div>';
+  }).join('') + '</div>' : '<div class="empty">Every MR has been told.</div>';
+  if (tab === 'promised') h += T.promised.length ? '<div class="sub">Benefits MRs promised that have not come yet. Change the status when they arrive.</div>' + T.promised.map(function (x) {
+    var b = bookingById(x.booking_id) || {};
+    return '<div class="card" style="padding:10px"><div class="sub">' + esc(x.company) + (b.mr_name ? ' · ' + esc(b.mr_name) : '') + (b.date ? ' · ' + esc(lbl(b.date)) : '') + (x.due_date && x.due_date < S.D.today ? ' · <span class="bad">overdue</span>' : '') + '</div>' + benLine(x) + '</div>';
+  }).join('') : '<div class="empty">No open promises.</div>';
+  return h;
+}
+
+/* ===== Report ===== */
+function loadReport() {
+  api('report', { month: S.month }).then(function (r) { S.R = r; if (S.view === 'report') render(); }).catch(fail);
+}
+function monthOpts() {
+  var out = [], d = new Date(S.D.today + 'T00:00:00Z');
+  for (var i = 0; i < 12; i++) { var x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)), k = x.toISOString().slice(0, 7); out.push('<option value="' + k + '"' + (k === S.month ? ' selected' : '') + '>' + MN[x.getUTCMonth()] + ' ' + x.getUTCFullYear() + '</option>'); }
+  return out.join('');
+}
+function reportView() {
+  var h = '<div class="row noprint" style="align-items:flex-end"><div><label>Month</label><select data-act="month">' + monthOpts() + '</select></div><div class="btns" style="flex:2"><button class="btn sm ghost" data-act="csv">Download CSV</button><button class="btn sm ghost" data-act="print">Print</button></div></div>';
+  var R = S.R;
+  if (!R || R.month !== S.month) return h + '<div class="empty"><span class="spin"></span> Working out the report…</div>';
+  var mm = R.month.split('-');
+  h += '<h2 style="margin-top:12px">MR visits report · ' + MN[+mm[1] - 1] + ' ' + mm[0] + '</h2>';
+  h += '<div class="tiles">' + [[R.booked + ' / ' + R.capacity, 'Slots used'], [R.visited, 'Visited'], [R.noshow, 'Missed'], [R.cancelledByMR, 'MR cancelled'], [R.cancelledByHospital, 'You cancelled'], [R.requested + ' / ' + R.declined, 'Requests open / declined'], [R.products, 'Prices received'], [R.benefitsCount + (R.benefitsValue ? ' · ' + money(R.benefitsValue) : ''), 'Benefits assured'], [R.received, 'Benefits received']]
+    .map(function (t) { return '<div class="tile"><div class="n">' + t[0] + '</div><div class="k">' + t[1] + '</div></div>'; }).join('') + '</div>';
+  if (R.unmarked) h += '<div class="banner warn noprint">' + R.unmarked + ' past visit' + (R.unmarked > 1 ? 's are' : ' is') + ' still unmarked, so these numbers are not final.</div>';
+  if (!R.masterLoaded) h += '<div class="banner warn">Could not read PharmaCom\'s drug list, so offers are not compared with your current stock.</div>';
+  // best schemes
+  h += '<div class="card"><h2>Best schemes this month</h2><div class="sub">Grouped by drug group. "Gain" is how many percentage points better the best offer is than the item you stock now. Highest gain first: start your talks there.</div>';
+  if (!R.best.length) h += '<div class="empty">No prices were entered this month.</div>';
+  else h += '<div class="tw"><table><tr><th>Group</th><th>Best offer</th><th class="num">Landed</th><th class="num">Benefit</th><th>You stock now</th><th class="num">Gain</th></tr>' + R.best.map(function (g) {
+    var b = g.best, st = g.stocked;
+    return '<tr><td><b>' + esc(g.label) + '</b>' + (g.grp ? '' : '<br><button class="btn sm ghost noprint" data-act="setGrp" data-id="' + esc(b.offer_id) + '">Set group</button>') + (g.count > 1 ? '<br><small>' + g.count + ' offers</small>' : '') + '</td>' +
+      '<td>' + esc(b.brand) + '<br><small>' + esc(b.company) + ' · ' + esc(b.scheme) + '</small>' + (g.newBest && g.bestMaster ? '<br><span class="pill green">Better than any in PharmaCom</span>' : '') + '</td>' +
+      '<td class="num">' + (b.landed ? '₹' + b.landed : '') + '</td><td class="num">' + b.ben + '%</td>' +
+      '<td>' + (st ? esc(st.brand) + '<br><small>' + esc(st.company) + ' · ' + st.ben + '%</small>' : '<small>None in stock</small>') + '</td>' +
+      '<td class="num ' + (g.gainVsStock > 0 ? 'good' : g.gainVsStock < 0 ? 'bad' : '') + '">' + (g.gainVsStock === null ? '' : (g.gainVsStock > 0 ? '+' : '') + g.gainVsStock) + '</td></tr>';
+  }).join('') + '</table></div>';
+  h += '</div>';
+  // companies
+  h += '<div class="card"><h2>Companies</h2>' + (R.companies.length ? '<div class="tw"><table><tr><th>Company</th><th class="num">Booked</th><th class="num">Visited</th><th class="num">Missed</th><th class="num">Prices</th><th class="num">Avg benefit</th><th class="num">Benefits</th></tr>' + R.companies.map(function (c) {
+    return '<tr><td>' + esc(c.company) + '</td><td class="num">' + c.booked + '</td><td class="num">' + c.visited + '</td><td class="num' + (c.noshow ? ' bad' : '') + '">' + c.noshow + '</td><td class="num">' + c.products + '</td><td class="num">' + (c.products ? c.avgBen + '%' : '') + '</td><td class="num">' + c.benefits + (c.benefitValue ? ' · ' + money(c.benefitValue) : '') + '</td></tr>';
+  }).join('') + '</table></div>' : '<div class="empty">No bookings this month.</div>') + '</div>';
+  // promises
+  h += '<div class="card"><h2>Benefits assured</h2><div class="sub">This month\'s, plus older promises still open.</div>' + (R.promises.length ? '<div class="tw"><table><tr><th>Company / MR</th><th>Benefit</th><th class="num">Value</th><th>Status</th></tr>' + R.promises.map(function (p) {
+    return '<tr><td>' + esc(p.company) + '<br><small>' + esc(p.mr) + (p.date ? ' · ' + esc(lbl(p.date)) : '') + '</small></td><td><b>' + esc(p.type) + '</b>: ' + esc(p.description) + (p.condition ? '<br><small>On: ' + esc(p.condition) + '</small>' : '') + '</td><td class="num">' + (p.value_rs ? money(num(p.value_rs)) : '') + '</td><td>' +
+      '<span class="pill ' + (p.status === 'Received' ? 'green' : p.overdue ? 'red' : p.status === 'Promised' ? 'gold' : '') + '">' + esc(p.overdue ? 'Overdue' : p.status) + '</span>' + (p.due_date ? '<br><small>Due ' + esc(lbl(p.due_date)) + '</small>' : '') + '</td></tr>';
+  }).join('') + '</table></div>' : '<div class="empty">None.</div>') + '</div>';
+  if (R.noshows.length) h += '<div class="card"><h2>Missed visits</h2>' + R.noshows.map(function (n) { return '<div>' + esc(lbl(n.date)) + ' ' + t12(n.time) + ' · ' + esc(n.mr) + ', ' + esc(n.company) + '</div>'; }).join('') + '</div>';
+  return h;
+}
+function csv() {
+  var R = S.R; if (!R) return;
+  var rows = [['Section', 'Group / company', 'Brand / benefit', 'Company', 'Landed', 'Benefit %', 'Stocked item', 'Stocked benefit %', 'Gain', 'Status']];
+  R.best.forEach(function (g) { g.offers.forEach(function (o, i) { rows.push(['Best schemes', g.label, o.brand, o.company, o.landed, o.ben, i === 0 && g.stocked ? g.stocked.brand : '', i === 0 && g.stocked ? g.stocked.ben : '', i === 0 && g.gainVsStock !== null ? g.gainVsStock : '', o.scheme]); }); });
+  R.companies.forEach(function (c) { rows.push(['Companies', c.company, 'booked ' + c.booked + ', visited ' + c.visited + ', missed ' + c.noshow, '', '', c.avgBen, '', '', '', c.benefits + ' benefits']); });
+  R.promises.forEach(function (p) { rows.push(['Benefits assured', p.company, p.type + ': ' + p.description, p.mr, '', '', '', '', p.value_rs, p.overdue ? 'Overdue' : p.status]); });
+  var txt = rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + txt], { type: 'text/csv' })); a.download = 'MR_report_' + R.month + '.csv'; a.click();
+}
+
+/* ===== MRs ===== */
+function mrsView() {
+  var q = S.mrq.toLowerCase(), list = S.D.mrs.filter(function (m) { return !q || (m.name + ' ' + m.company + ' ' + m.mobile + ' ' + m.division).toLowerCase().indexOf(q) >= 0; })
+    .sort(function (a, b) { return a.name.localeCompare(b.name); });
+  var withPin = S.D.mrs.filter(function (m) { return m.has_pin; }).length;
+  return '<input id="mrq" placeholder="Search ' + S.D.mrs.length + ' MRs by name, company or mobile" value="' + esc(S.mrq) + '">' +
+    '<div class="sub" style="margin:6px 2px">' + withPin + ' of ' + S.D.mrs.length + ' have signed in at least once.</div>' +
+    '<div class="list">' + list.slice(0, 200).map(function (m) {
+      return '<div class="it" data-act="history" data-id="' + esc(m.mr_id) + '" style="cursor:pointer"><div><div class="nm">' + esc(m.name) + '</div><div class="meta">' + esc(m.company) + ' · ' + esc(m.mobile) + (m.source === 'self' ? ' · new' : '') + '</div></div><div>' +
+        (m.status !== 'active' ? '<span class="pill red">Paused</span> ' : '') + (m.noshows ? '<span class="pill red">' + m.noshows + ' missed</span> ' : '') + (m.has_pin ? '<span class="pill green">Signed in</span>' : '<span class="pill">Not yet</span>') + '</div></div>';
+    }).join('') + '</div>';
+}
+function mrSheet(id) {
+  openModal('<div class="empty"><span class="spin"></span></div>');
+  api('mrHistory', { mr_id: id }).then(function (d) {
+    var m = d.mr, adm = S.D.me.role === 'admin';
+    var h = '<h2>' + esc(m.name) + '</h2><div class="sub">' + esc(m.company) + '</div>' +
+      '<div class="btns"><a class="btn sm ghost" href="tel:+91' + esc(m.mobile) + '">Call</a><a class="btn sm green" target="_blank" rel="noopener" href="' + esc(wa(m.mobile, 'Hello ' + m.name + ', please book your visits to ' + S.D.config.HOSPITAL_NAME + ' here: ' + mrLink(m.mobile))) + '">Send booking link</a></div>' +
+      '<div class="row"><div><label>Name</label><input id="em_name" value="' + esc(m.name) + '"></div><div><label>Company</label><input id="em_company" value="' + esc(m.company) + '"></div></div>' +
+      '<div class="row"><div><label>Division</label><input id="em_division" value="' + esc(m.division) + '"></div><div><label>Mobile</label><input id="em_mobile" value="' + esc(m.mobile) + '" inputmode="numeric"></div></div>' +
+      '<div class="row"><div><label>Email</label><input id="em_email" value="' + esc(m.email) + '"></div><div><label>Area</label><input id="em_territory" value="' + esc(m.territory) + '"></div></div>' +
+      '<label>Note</label><input id="em_note" value="' + esc(m.note) + '">' +
+      '<div class="btns"><button class="btn sm" data-act="saveMR" data-id="' + esc(m.mr_id) + '">Save</button>' +
+      (m.status === 'active' ? '<button class="btn sm red" data-act="mrStatus" data-v="paused" data-id="' + esc(m.mr_id) + '">Pause bookings</button>' : '<button class="btn sm green" data-act="mrStatus" data-v="active" data-id="' + esc(m.mr_id) + '">Allow bookings</button>') +
+      (adm && m.has_pin ? '<button class="btn sm ghost" data-act="resetPin" data-id="' + esc(m.mr_id) + '">Reset PIN</button>' : '') + '</div>';
+    h += '<h3>Visits</h3>' + (d.bookings.length ? d.bookings.map(function (b) {
+      return '<div class="prow"><div class="ph"><span>' + esc(b.label) + ' · ' + t12(b.time) + '</span>' + statusPill(b.status) + '</div>' + (b.offers.length ? '<div class="mini">' + b.offers.map(function (o) { return '<div>' + esc(o.brand) + ' · landed ₹' + esc(o.landed || '–') + (o.benefit_pct ? ' · ' + esc(o.benefit_pct) + '%' : '') + ' · ' + esc(schemeText(o)) + '</div>'; }).join('') + '</div>' : '') +
+        (b.benefits.length ? '<div class="mini">' + b.benefits.map(function (x) { return '<div>★ ' + esc(x.type) + ': ' + esc(x.description) + ' · ' + esc(x.status) + '</div>'; }).join('') + '</div>' : '') + (b.admin_note ? '<div class="sub">Note: ' + esc(b.admin_note) + '</div>' : '') + '</div>';
+    }).join('') : '<div class="sub">No bookings yet.</div>') + '<div class="btns"><button class="btn ghost" data-act="close">Close</button></div>';
+    openModal(h);
+  }).catch(function (e) { closeModal(); fail(e); });
+}
+
+/* ===== Share & settings ===== */
+function moreView() {
+  var c = S.D.config, adm = S.D.me.role === 'admin', link = mrLink('');
+  var h = '<div class="card"><h2>Link and QR code for MRs</h2><div class="sub">One link for every MR. Print the QR code for the reception desk, or send the link on WhatsApp.</div>' +
+    (link ? '<div class="center" style="margin:12px 0"><div class="qr" id="qrbox"></div></div><input readonly value="' + esc(link) + '" id="lnk">' +
+      '<div class="btns"><button class="btn sm" data-act="copy">Copy link</button><button class="btn sm ghost" data-act="dlqr">Download QR</button><button class="btn sm ghost" data-act="poster">Print poster</button><a class="btn sm green" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Book your visit to ' + c.HOSPITAL_NAME + ' here (5 slots a day, ' + t12(S.D.rules.slots[0]) + '): ' + link) + '">Share on WhatsApp</a></div>'
+      : '<div class="banner warn">Add the MR page address in Settings below to get the QR code.</div>') + '</div>';
+  if (adm) {
+    var days = c.DAYS.split(',').map(Number);
+    h += '<div class="card"><h2>Slots</h2><div class="row"><div><label>First slot starts</label><input id="s_SLOT_START" type="time" value="' + esc(c.SLOT_START) + '"></div><div><label>Minutes per slot</label><input id="s_SLOT_MINUTES" type="number" min="2" max="120" value="' + esc(c.SLOT_MINUTES) + '"></div><div><label>Slots a day</label><input id="s_SLOTS_PER_DAY" type="number" min="1" max="12" value="' + esc(c.SLOTS_PER_DAY) + '"></div></div>' +
+      '<div class="sub" id="slotPreview" style="margin-top:6px"></div>' +
+      '<label>Days</label><div class="chk">' + DN.map(function (d, i) { return '<label><input type="checkbox" class="s_day" value="' + i + '"' + (days.indexOf(i) >= 0 ? ' checked' : '') + '>' + d + '</label>'; }).join('') + '</div>' +
+      '<h3>Rules for MRs</h3><div class="row"><div><label>Book how many days ahead (60 = two months)</label><input id="s_BOOK_AHEAD_DAYS" type="number" min="1" max="90" value="' + esc(c.BOOK_AHEAD_DAYS) + '"></div><div><label>Upcoming bookings per MR</label><input id="s_MAX_UPCOMING" type="number" min="1" max="10" value="' + esc(c.MAX_UPCOMING) + '"></div></div>' +
+      '<div class="row"><div><label>Visits per MR per month (more need your approval; 0 = no limit)</label><input id="s_MONTHLY_LIMIT" type="number" min="0" max="31" value="' + esc(c.MONTHLY_LIMIT) + '"></div></div>' +
+      '<div class="row"><div><label>Days between visits (0 = no limit)</label><input id="s_MIN_GAP_DAYS" type="number" min="0" max="90" value="' + esc(c.MIN_GAP_DAYS) + '"></div><div><label>Booking closes (minutes before)</label><input id="s_CUTOFF_MINUTES" type="number" min="0" max="1440" value="' + esc(c.CUTOFF_MINUTES) + '"></div></div>' +
+      '<div class="row"><div><label>Pause after this many missed visits (0 = never)</label><input id="s_NOSHOW_LIMIT" type="number" min="0" max="50" value="' + esc(c.NOSHOW_LIMIT) + '"></div><div><label>…counted over the last (days)</label><input id="s_NOSHOW_DAYS" type="number" min="1" max="365" value="' + esc(c.NOSHOW_DAYS) + '"></div></div>' +
+      '<h3>What MRs see</h3><label>Hospital name</label><input id="s_HOSPITAL_NAME" value="' + esc(c.HOSPITAL_NAME) + '"><label>Where to come</label><input id="s_VENUE" value="' + esc(c.VENUE) + '"><label>Note after booking</label><input id="s_MR_NOTE" value="' + esc(c.MR_NOTE) + '">' +
+      '<label>MR page address</label><input id="s_APP_URL" value="' + esc(c.APP_URL) + '">' +
+      '<h3>Messages and PharmaCom</h3>' +
+      '<div class="sw"><input type="checkbox" id="s_EMAIL_ON_CANCEL"' + (c.EMAIL_ON_CANCEL === 'YES' ? ' checked' : '') + '><div><b>Email the MR when you cancel</b><div class="sub">Sent from your Google account to MRs who gave an email. WhatsApp buttons work either way.</div></div></div>' +
+      '<div class="sw"><input type="checkbox" id="s_SEND_TO_PHARMACOM"' + (c.SEND_TO_PHARMACOM === 'YES' ? ' checked' : '') + '><div><b>Send visit details to the PharmaCom approval queue</b><div class="sub">When you mark a visit as done, its prices, schemes and benefits are added to PharmaCom\'s Submissions tab as pending, the same way the old MR form did. You then approve them in PharmaCom as usual.</div></div></div>' +
+      '<div class="btns"><button class="btn" data-act="saveSettings">Save settings</button></div></div>';
+    h += '<div class="card"><h2>Front desk logins</h2>' + S.D.users.map(function (u) {
+      return '<div class="it" style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><div><b>' + esc(u.name) + '</b> · ' + esc(u.role) + '<div class="sub">' + esc(u.phone) + (u.status !== 'active' ? ' · removed' : '') + '</div></div>' +
+        (u.user_id !== S.D.me.user_id ? '<button class="btn sm ghost" data-act="userToggle" data-id="' + esc(u.user_id) + '">' + (u.status === 'active' ? 'Remove' : 'Restore') + '</button>' : '<span class="pill blue">You</span>') + '</div>';
+    }).join('') + '<h3>Add a person</h3><div class="row"><div><label>Name</label><input id="u_name"></div><div><label>Mobile</label><input id="u_phone" inputmode="numeric"></div><div><label>PIN (4-6 digits)</label><input id="u_pin" inputmode="numeric"></div></div>' +
+      '<div class="sub">Front desk people can see bookings, book for MRs, mark visits and cancel. Only you change settings.</div><div class="btns"><button class="btn sm" data-act="addUser">Add</button></div></div>';
+  }
+  h += '<div class="card"><h2>My PIN</h2><div class="row"><div><label>Current PIN</label><input id="p_old" type="password" inputmode="numeric"></div><div><label>New PIN</label><input id="p_new" type="password" inputmode="numeric"></div></div><div class="btns"><button class="btn sm" data-act="changePin">Change PIN</button><button class="btn sm ghost" data-act="logout">Sign out</button></div></div>';
+  return h;
+}
+var qrObj = null;
+function drawQR() {
+  var box = $('qrbox'); if (!box) return; box.innerHTML = '';
+  if (typeof QRCode === 'undefined') { box.textContent = 'QR code could not load. Check the internet connection.'; return; }
+  qrObj = new QRCode(box, { text: mrLink(''), width: 220, height: 220, colorDark: '#1e1b3a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  slotPreview();
+}
+function slotPreview() {
+  var el = $('slotPreview'); if (!el) return;
+  var st = ($('s_SLOT_START').value || '15:00').split(':'), len = Number($('s_SLOT_MINUTES').value) || 6, n = Number($('s_SLOTS_PER_DAY').value) || 5, out = [];
+  for (var i = 0; i < Math.min(n, 12); i++) { var t = +st[0] * 60 + +st[1] + i * len; out.push(t12(('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2))); }
+  var e = +st[0] * 60 + +st[1] + n * len;
+  el.textContent = 'Slots: ' + out.join(', ') + ' (ends ' + t12(('0' + Math.floor(e / 60)).slice(-2) + ':' + ('0' + e % 60).slice(-2)) + ')';
+}
+function qrDataURL() { var c = document.querySelector('#qrbox canvas'), i = document.querySelector('#qrbox img'); return c ? c.toDataURL('image/png') : i ? i.src : ''; }
+function poster() {
+  var c = S.D.config, url = qrDataURL(); if (!url) return;
+  var w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to print the poster.', true); return; }
+  w.document.write('<html><head><title>MR booking QR</title></head><body style="font-family:sans-serif;text-align:center;padding:40px"><h1 style="margin:0">' + esc(c.HOSPITAL_NAME) + '</h1><h2 style="font-weight:500">Medical representatives: book your visit</h2>' +
+    '<img src="' + url + '" style="width:320px;height:320px"><p style="font-size:20px">' + S.D.rules.perDay + ' slots a day · ' + esc(S.D.rules.days.join(', ')) + ' · from ' + t12(S.D.rules.slots[0]) + '</p><p style="font-size:14px;color:#555">' + esc(mrLink('')) + '</p></body></html>');
+  w.document.close(); setTimeout(function () { w.print(); }, 400);
+}
+
+/* ===== Offer editor (hospital side) ===== */
+function blankOffer() { return { brand: '', generic: '', pack: '', grp: '', mrp: '', ptr: '', scheme: 'none', scheme_value: '', activity: '', min_qty: '', valid_till: '', notes: '' }; }
+function editOffer(id) {
+  S.editing = { id: id, offers: offersOf(id).map(function (o) { return Object.assign({}, o); }), benefits: bensOf(id).map(function (x) { return Object.assign({}, x); }) };
+  if (!S.editing.offers.length) S.editing.offers.push(blankOffer());
+  drawEditor();
+}
+function drawEditor() {
+  var E = S.editing, b = bookingById(E.id);
+  var h = '<h2>Prices &amp; benefits · ' + esc(b.mr_name) + '</h2><div class="sub">' + esc(b.company) + ' · ' + esc(lbl(b.date)) + '</div>';
+  h += '<datalist id="grps">' + S.D.groups.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>';
+  E.offers.forEach(function (o, i) {
+    var L = landed(o.mrp, o.ptr, o.scheme, o.scheme_value);
+    h += '<div class="prow"><div class="ph"><span>Product ' + (i + 1) + '</span><button class="x" data-act="rmOffer" data-i="' + i + '">×</button></div>' +
+      '<div class="row"><div><label>Brand *</label><input data-f="brand" data-i="' + i + '" value="' + esc(o.brand) + '"></div><div><label>Drug group</label><input data-f="grp" data-i="' + i + '" list="grps" value="' + esc(o.grp) + '" placeholder="e.g. DUPHASTONE"></div></div>' +
+      '<div class="row"><div><label>Composition</label><input data-f="generic" data-i="' + i + '" value="' + esc(o.generic) + '"></div><div><label>Pack</label><input data-f="pack" data-i="' + i + '" value="' + esc(o.pack) + '"></div></div>' +
+      '<div class="row"><div><label>MRP</label><input data-f="mrp" data-i="' + i + '" type="number" step="0.01" value="' + esc(o.mrp) + '"></div><div><label>PTR</label><input data-f="ptr" data-i="' + i + '" type="number" step="0.01" value="' + esc(o.ptr) + '"></div>' +
+      '<div><label>Scheme</label><select data-f="scheme" data-i="' + i + '">' + [['none', 'None'], ['fq', 'Buy X get 1'], ['lp', '% off'], ['act', 'Activity']].map(function (s) { return '<option value="' + s[0] + '"' + (o.scheme === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>' + (o.scheme === 'act' ? 'Activity' : 'Scheme value') + '</label><input data-f="' + (o.scheme === 'act' ? 'activity' : 'scheme_value') + '" data-i="' + i + '" value="' + esc(o.scheme === 'act' ? o.activity : o.scheme_value) + '"' + (o.scheme === 'none' ? ' disabled' : '') + '></div></div>' +
+      '<div class="row"><div><label>Min order</label><input data-f="min_qty" data-i="' + i + '" value="' + esc(o.min_qty) + '"></div><div><label>Valid till</label><input data-f="valid_till" data-i="' + i + '" type="date" value="' + esc(o.valid_till) + '"></div><div><label>Notes</label><input data-f="notes" data-i="' + i + '" value="' + esc(o.notes) + '"></div></div>' +
+      '<div class="calc" id="calc' + i + '">' + calcText(L) + '</div></div>';
+  });
+  h += '<button class="btn sec" data-act="addOffer">+ Add product</button><h3>Benefits assured</h3>';
+  E.benefits.forEach(function (x, i) {
+    h += '<div class="prow"><div class="ph"><span>Benefit ' + (i + 1) + (x.status && x.status !== 'Promised' ? ' · ' + esc(x.status) : '') + '</span><button class="x" data-act="rmBen" data-i="' + i + '">×</button></div>' +
+      '<div class="row"><div><label>Type</label><select data-b="type" data-i="' + i + '">' + S.D.benefitTypes.map(function (t) { return '<option' + (x.type === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div><div style="flex:2"><label>What exactly *</label><input data-b="description" data-i="' + i + '" value="' + esc(x.description) + '"></div></div>' +
+      '<div class="row"><div><label>Condition</label><input data-b="condition" data-i="' + i + '" value="' + esc(x.condition) + '"></div><div><label>Value (₹)</label><input data-b="value_rs" data-i="' + i + '" type="number" value="' + esc(x.value_rs) + '"></div><div><label>Due by</label><input data-b="due_date" data-i="' + i + '" type="date" value="' + esc(x.due_date) + '"></div></div></div>';
+  });
+  h += '<button class="btn sec" data-act="addBen">+ Add benefit</button><div class="btns" style="position:sticky;bottom:-20px;background:#fff;padding:10px 0"><button class="btn" data-act="saveOffer">Save</button><button class="btn ghost" data-act="close">Close</button></div>';
+  var top = $('modalBody').parentNode.scrollTop; openModal(h); $('modalBody').parentNode.scrollTop = top;
+}
+function calcText(L) { return L ? 'Landed <b>₹' + L.landed.toFixed(2) + '</b>' + (L.ben !== null ? ' · Benefit <b>' + L.ben + '%</b>' : '') : 'Enter MRP and PTR to see the landed price.'; }
+
+/* ===== Events ===== */
+document.addEventListener('input', function (e) {
+  var el = e.target;
+  if (el.id === 'mrq') { S.mrq = el.value; var pos = el.selectionStart; render(); var n = $('mrq'); n.focus(); n.setSelectionRange(pos, pos); return; }
+  if (/^s_SLOT|^s_SLOTS/.test(el.id)) slotPreview();
+  var E = S.editing; if (!E || !el.closest('#modal')) return;
+  var i = Number(el.getAttribute('data-i'));
+  if (el.hasAttribute('data-f')) { E.offers[i][el.getAttribute('data-f')] = el.value; var o = E.offers[i], c = $('calc' + i); if (c) c.innerHTML = calcText(landed(o.mrp, o.ptr, o.scheme, o.scheme_value)); }
+  else if (el.hasAttribute('data-b')) E.benefits[i][el.getAttribute('data-b')] = el.value;
+});
+document.addEventListener('change', function (e) {
+  var el = e.target, a = el.getAttribute('data-act');
+  if (el.getAttribute('data-f') === 'scheme' && S.editing) { S.editing.offers[Number(el.getAttribute('data-i'))].scheme = el.value; drawEditor(); }
+  else if (a === 'month') { S.month = el.value; S.R = null; render(); }
+  else if (a === 'benStatus' || a === 'benDue') {
+    var patch = { benefit_id: el.getAttribute('data-id') }; patch[a === 'benStatus' ? 'status' : 'due_date'] = el.value;
+    api('saveBenefit', { benefit: patch }).then(function () { toast('Saved'); S.R = null; return load(true); }).catch(fail);
+  }
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.target.id === 'lpin' || e.target.id === 'lph')) { var b = document.querySelector('[data-act="login"]'); if (b) b.click(); } });
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
+  var a = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+  if (a === 'nav') { S.view = el.getAttribute('data-v'); render(); window.scrollTo(0, 0); }
+  else if (a === 'refresh') { S.R = null; load(); }
+  else if (a === 'close') { closeModal(); }
+  else if (a === 'day') { S.sel = el.getAttribute('data-v'); render(); }
+  else if (a === 'seat') seatTap(Number(el.getAttribute('data-n')));
+  else if (a === 'open') openBooking(id);
+  else if (a === 'login') doLogin(el);
+  else if (a === 'adminBook') adminBook(el);
+  else if (a === 'closeSlot') doBlock(el, Number(el.getAttribute('data-n')), $('blr').value);
+  else if (a === 'closeDay') openModal('<h2>Close ' + esc(lbl(S.sel)) + '?</h2><div class="sub">Every booking on this day is cancelled and the MRs see your reason.</div><label>Reason</label><input id="blr" placeholder="e.g. Holiday, conference"><div class="btns"><button class="btn red" data-act="confirmCloseDay">Close the day</button></div><div class="btns"><button class="btn ghost" data-act="close">Keep it open</button></div>');
+  else if (a === 'confirmCloseDay') doBlock(el, 0, $('blr').value);
+  else if (a === 'unblock') { busy(el, true); api('unblock', { block_id: id }).then(function () { closeModal(); toast('Opened again'); return load(true); }).catch(function (x) { busy(el, false); fail(x); }); }
+  else if (a === 'remind') notifyList(bookingsOn(S.sel).filter(function (b) { return b.status === 'Booked'; }).map(function (b) { return { booking_id: '', mr: b.mr_name, mobile: b.mobile, when: t12(b.time), text: remindText(b) }; }), 'Reminders for ' + lbl(S.sel));
+  else if (a === 'cancelB') cancelSheet(id);
+  else if (a === 'approve') decide(el, id, true, '');
+  else if (a === 'decline') openModal('<h2>Decline this extra visit?</h2><label>Reason the MR will see</label><input id="dcr" value="Only one visit a month"><div class="btns"><button class="btn red" data-act="confirmDecline" data-id="' + esc(id) + '">Decline</button></div><div class="btns"><button class="btn ghost" data-act="close">Back</button></div>');
+  else if (a === 'confirmDecline') decide(el, id, false, $('dcr').value);
+  else if (a === 'confirmCancel') {
+    busy(el, true, 'Cancelling…');
+    api('adminCancel', { booking_id: id, reason: $('cxr').value }).then(function (r) { toast('Cancelled'); return load(true).then(function () { notifyList(r.cancelled, 'Tell the MR'); }); }).catch(function (x) { busy(el, false); fail(x); });
+  }
+  else if (a === 'told') { if (id) api('markNotified', { booking_id: id, how: 'whatsapp' }).then(function () { el.textContent = 'Opened ✓'; return load(true); }).catch(function () {}); }
+  else if (a === 'toldCall') api('markNotified', { booking_id: id, how: 'call' }).then(function () { return load(true); }).catch(fail);
+  else if (a === 'visit') {
+    busy(el, true);
+    var note = $('anote') ? $('anote').value : undefined;
+    api('markVisit', { booking_id: id, outcome: el.getAttribute('data-v'), note: note }).then(function (r) {
+      var p = r.pharmacom; toast(r.status === 'Booked' ? 'Mark removed' : 'Marked ' + (r.status === 'Visited' ? 'visited' : 'missed') + (p && p.sub_id ? ' · sent to PharmaCom' : p && p.error ? ' · PharmaCom: ' + p.error : ''), !!(p && p.error));
+      closeModal(); S.R = null; return load(true);
+    }).catch(function (x) { busy(el, false); fail(x); });
+  }
+  else if (a === 'toPharmacom') { busy(el, true); api('sendToPharmacom', { booking_id: id }).then(function (r) { toast(r.sub_id ? 'Added to the PharmaCom approval queue' : r.skipped); closeModal(); return load(true); }).catch(function (x) { busy(el, false); fail(x); }); }
+  else if (a === 'editOffer') { closeModal(); editOffer(id); }
+  else if (a === 'addOffer') { S.editing.offers.push(blankOffer()); drawEditor(); }
+  else if (a === 'rmOffer') { S.editing.offers.splice(Number(el.getAttribute('data-i')), 1); drawEditor(); }
+  else if (a === 'addBen') { S.editing.benefits.push({ type: 'CME', description: '', condition: '', value_rs: '', due_date: '' }); drawEditor(); }
+  else if (a === 'rmBen') { S.editing.benefits.splice(Number(el.getAttribute('data-i')), 1); drawEditor(); }
+  else if (a === 'saveOffer') saveOffer(el);
+  else if (a === 'history') { closeModal(); mrSheet(id); }
+  else if (a === 'saveMR') saveMR(el, id, { name: $('em_name').value, company: $('em_company').value, division: $('em_division').value, mobile: $('em_mobile').value, email: $('em_email').value, territory: $('em_territory').value, note: $('em_note').value });
+  else if (a === 'mrStatus') saveMR(el, id, { status: el.getAttribute('data-v') });
+  else if (a === 'resetPin') { if (!confirm('Reset this MR\'s PIN? They choose a new one the next time they sign in.')) return; api('resetMrPin', { mr_id: id }).then(function () { toast('PIN reset'); closeModal(); return load(true); }).catch(fail); }
+  else if (a === 'todoTab') { S.todoTab = el.getAttribute('data-v'); render(); }
+  else if (a === 'csv') csv();
+  else if (a === 'print') window.print();
+  else if (a === 'setGrp') { var g = prompt('Drug group for this product (for example DUPHASTONE):'); if (g) api('setGroup', { offer_id: id, grp: g }).then(function () { S.R = null; render(); }).catch(fail); }
+  else if (a === 'copy') { var l = $('lnk'); l.select(); try { navigator.clipboard.writeText(l.value).then(function () { toast('Link copied'); }, function () { document.execCommand('copy'); toast('Link copied'); }); } catch (x) { document.execCommand('copy'); toast('Link copied'); } }
+  else if (a === 'dlqr') { var u = qrDataURL(); if (!u) return; var d = document.createElement('a'); d.href = u; d.download = 'MR_booking_QR.png'; d.click(); }
+  else if (a === 'poster') poster();
+  else if (a === 'saveSettings') saveSettings(el);
+  else if (a === 'addUser') { busy(el, true); api('saveUser', { user: { name: $('u_name').value, phone: $('u_phone').value, pin: $('u_pin').value, role: 'staff' } }).then(function () { toast('Added'); return load(true); }).catch(function (x) { busy(el, false); fail(x); }); }
+  else if (a === 'userToggle') { var u2 = S.D.users.filter(function (x) { return x.user_id === id; })[0]; api('saveUser', { user: { user_id: id, name: u2.name, phone: u2.phone, role: u2.role, status: u2.status === 'active' ? 'inactive' : 'active' } }).then(function () { return load(true); }).catch(fail); }
+  else if (a === 'changePin') { busy(el, true); api('changePin', { old_pin: $('p_old').value, new_pin: $('p_new').value }).then(function (r) { S.session = r.session; localStorage.setItem('mba_session', r.session); busy(el, false); toast('PIN changed'); $('p_old').value = $('p_new').value = ''; }).catch(function (x) { busy(el, false); fail(x); }); }
+  else if (a === 'logout') { api('logout').catch(function () {}).then(signOutLocal); }
+});
+function decide(btn, id, approve, reason) {
+  busy(btn, true);
+  api('decide', { booking_id: id, approve: approve, reason: reason }).then(function (r) {
+    toast(approve ? 'Approved' : 'Declined');
+    return load(true).then(function () { notifyList([r], approve ? 'Tell the MR it is approved' : 'Tell the MR'); });
+  }).catch(function (e) { busy(btn, false); fail(e); });
+}
+function doLogin(btn) {
+  busy(btn, true, 'Signing in…');
+  api('login', { phone: digits($('lph').value), pin: $('lpin').value.trim() }).then(function (r) {
+    S.session = r.session; S.user = r.user; localStorage.setItem('mba_session', r.session); localStorage.setItem('mba_user', JSON.stringify(r.user)); load();
+  }).catch(function (e) { busy(btn, false); fail(e); });
+}
+function adminBook(btn) {
+  var n = Number(btn.getAttribute('data-n')), pick = $('fmr').value.trim(), data = { date: S.sel, slot_no: n, purpose: $('npur').value, client_id: cid() };
+  if (pick) {
+    var mob = digits(pick.split('·').pop()), m = S.D.mrs.filter(function (x) { return x.mobile === mob; })[0];
+    if (!m) { toast('Pick an MR from the list, or fill in the new MR details.', true); return; }
+    data.mr_id = m.mr_id;
+  } else { data.mobile = digits($('nmob').value); data.name = $('nname').value; data.company = $('nco').value; }
+  busy(btn, true, 'Booking…');
+  api('adminBook', data).then(function () { closeModal(); toast('Booked'); return load(true); }).catch(function (e) { busy(btn, false); fail(e); });
+}
+function doBlock(btn, n, reason) {
+  busy(btn, true);
+  api('block', { date: S.sel, slot_no: n || '', reason: reason }).then(function (r) {
+    toast(n ? 'Slot closed' : 'Day closed'); return load(true).then(function () { if (r.cancelled.length) notifyList(r.cancelled, 'Tell the MRs'); else closeModal(); });
+  }).catch(function (e) { busy(btn, false); fail(e); });
+}
+function saveOffer(btn) {
+  var E = S.editing, offers = E.offers.filter(function (o) { return String(o.brand).trim(); });
+  if (E.benefits.some(function (x) { return !String(x.description || '').trim(); })) { toast('Describe each benefit, or remove the empty one.', true); return; }
+  busy(btn, true);
+  api('adminSaveOffer', { booking_id: E.id, offers: offers, benefits: E.benefits }).then(function () { closeModal(); toast('Saved'); S.R = null; return load(true); }).catch(function (e) { busy(btn, false); fail(e); });
+}
+function saveMR(btn, id, patch) {
+  busy(btn, true); patch.mr_id = id;
+  api('saveMR', { mr: patch }).then(function () { toast('Saved'); return load(true).then(function () { mrSheet(id); }); }).catch(function (e) { busy(btn, false); fail(e); });
+}
+function saveSettings(btn) {
+  var s = {};
+  ['SLOT_START', 'SLOT_MINUTES', 'SLOTS_PER_DAY', 'BOOK_AHEAD_DAYS', 'MAX_UPCOMING', 'MONTHLY_LIMIT', 'MIN_GAP_DAYS', 'CUTOFF_MINUTES', 'NOSHOW_LIMIT', 'NOSHOW_DAYS', 'HOSPITAL_NAME', 'VENUE', 'MR_NOTE', 'APP_URL'].forEach(function (k) { s[k] = $('s_' + k).value; });
+  s.DAYS = Array.prototype.map.call(document.querySelectorAll('.s_day:checked'), function (x) { return x.value; }).join(',');
+  s.EMAIL_ON_CANCEL = $('s_EMAIL_ON_CANCEL').checked ? 'YES' : 'NO';
+  s.SEND_TO_PHARMACOM = $('s_SEND_TO_PHARMACOM').checked ? 'YES' : 'NO';
+  busy(btn, true);
+  api('saveSettings', { settings: s }).then(function () { toast('Settings saved'); return load(true); }).catch(function (e) { busy(btn, false); fail(e); });
+}
+
+/* ===== Start ===== */
+(function () { if (S.session) load(); else render(); })();
+</script>
+</body>
+</html>

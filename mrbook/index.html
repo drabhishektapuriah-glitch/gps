@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#312e81">
+<title>Book a visit · Care &amp; Cure</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ink:#1e1b3a;--ink2:#46426b;--muted:#77739a;--brand:#312e81;--brand2:#4338ca;--brand-l:#eef0ff;--bg:#f6f6fb;--line:#e4e3f0;
+  --free:#16a34a;--free-l:#e8f8ee;--gold:#d97706;--gold-l:#fff5e0;--red:#b91c1c;--red-l:#fdecec;--grey:#b9b7cc;--r:14px;
+  --shadow:0 1px 2px rgba(30,27,58,.06),0 8px 24px rgba(30,27,58,.06)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top b{font-size:16px;display:block}.top small{opacity:.85;font-size:12px}
+.top button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:650}
+.wrap{max-width:640px;margin:0 auto;padding:8px 14px 100px}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;border:0;background:none;padding:10px 4px 12px;font-size:12.5px;font-weight:650;color:var(--muted);position:relative}
+.nav button.on{color:var(--brand2)}
+.nav .dot{position:absolute;top:5px;left:calc(50% + 18px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;padding:0 5px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0;box-shadow:var(--shadow)}
+h2{font-size:17px;margin:0 0 6px}h3{font-size:15px;margin:14px 0 6px}
+.sub{color:var(--muted);font-size:13px}
+label{display:block;font-size:12.5px;font-weight:650;color:var(--ink2);margin:12px 0 5px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px;font:inherit;font-size:16px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand2)}
+textarea{min-height:64px;resize:vertical}
+.pinbox{font-size:26px;letter-spacing:12px;text-align:center;font-weight:700}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:13px;font-weight:700;background:var(--brand2);color:#fff;width:100%}
+.btn.sec{background:var(--brand-l);color:var(--brand)}.btn.ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink2)}
+.btn.red{background:var(--red-l);color:var(--red)}.btn.green{background:var(--free);color:#fff}
+.btn.sm{width:auto;padding:8px 12px;font-size:13px;border-radius:9px;display:inline-flex}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pill{display:inline-block;white-space:nowrap;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#eeedf6;color:var(--muted)}
+.pill.green{background:var(--free-l);color:var(--free)}.pill.gold{background:var(--gold-l);color:var(--gold)}.pill.red{background:var(--red-l);color:var(--red)}.pill.blue{background:var(--brand-l);color:var(--brand2)}
+.banner{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px}
+.banner.info{background:var(--brand-l);color:var(--brand)}.banner.warn{background:var(--gold-l);color:#92400e}.banner.err{background:var(--red-l);color:var(--red)}.banner.ok{background:var(--free-l);color:#14532d}
+.hide{display:none!important}
+.center{text-align:center}
+/* date strip */
+.dates{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.dt{flex:0 0 auto;width:66px;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:7px 4px;text-align:center;scroll-snap-align:start}
+.dt .w{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.dt .d{font-size:21px;font-weight:800;line-height:1.1}
+.dt .m{font-size:11px;color:var(--muted)}
+.dt .f{margin-top:4px;font-size:10.5px;font-weight:700;border-radius:8px;padding:1px 0;background:var(--free-l);color:var(--free)}
+.dt .f.none{background:#f0eff6;color:var(--muted)}.dt .f.mine{background:var(--gold-l);color:var(--gold)}
+.dt.on{border-color:var(--brand2);background:var(--brand2);color:#fff}.dt.on .w,.dt.on .m{color:#dcdcff}
+.dt.full{opacity:.6}
+/* theatre */
+.theatre{background:linear-gradient(180deg,#1f1b4d,#2b2770 60%,#332f80);border-radius:18px;padding:16px 12px 18px;color:#fff;margin:8px 0 6px;box-shadow:var(--shadow)}
+.screen{margin:0 auto 6px;width:86%;height:34px;border-radius:50% 50% 8px 8px/100% 100% 8px 8px;background:linear-gradient(180deg,#fff,#c7c8ff);color:#2b2770;font-size:12px;font-weight:800;letter-spacing:1.5px;display:flex;align-items:center;justify-content:center;text-transform:uppercase;box-shadow:0 8px 24px rgba(160,165,255,.45)}
+.glow{height:14px;margin:0 auto 14px;width:80%;background:radial-gradient(ellipse at top,rgba(199,200,255,.35),transparent 70%)}
+.daytitle{text-align:center;font-weight:700;margin-bottom:12px;font-size:14px;opacity:.92}
+.seats{display:flex;justify-content:center;gap:8px;flex-wrap:nowrap}
+.seat{flex:1;max-width:84px;border:0;background:none;padding:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:5px}
+.seat .s{width:100%;aspect-ratio:1/0.92;border-radius:14px 14px 6px 6px;position:relative;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;transition:transform .12s}
+.seat .s:before,.seat .s:after{content:"";position:absolute;bottom:4px;width:6px;height:46%;border-radius:4px;background:rgba(0,0,0,.18)}
+.seat .s:before{left:-3px}.seat .s:after{right:-3px}
+.seat .t{font-size:12px;font-weight:700;opacity:.95}
+.seat .l{font-size:10.5px;opacity:.8;min-height:14px}
+.seat.free .s{background:#22c55e;color:#06351a;box-shadow:0 0 0 2px rgba(255,255,255,.25) inset}
+.seat.free:active .s{transform:scale(.94)}
+.seat.taken .s{background:#5b5891;color:#c8c6e8}
+.seat.mine .s{background:#f59e0b;color:#3b2300;box-shadow:0 0 0 3px #fde68a}
+.seat.closed .s{background:repeating-linear-gradient(45deg,#7f1d1d,#7f1d1d 6px,#991b1b 6px,#991b1b 12px);color:#fecaca}
+.seat.past .s{background:#3d3a73;color:#7f7cb3}
+.seat.sel .s{outline:3px solid #fff;outline-offset:2px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:11.5px;opacity:.9}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-2px}
+.closedday{text-align:center;padding:18px 6px;color:#fecaca;font-weight:700}
+/* bookings */
+.bk{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:13px;margin:10px 0;box-shadow:var(--shadow)}
+.bk.up{border-left:4px solid var(--gold)}.bk.cx{border-left:4px solid var(--red)}
+.bk .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bk .when{font-weight:800;font-size:16px}
+.mini{font-size:13px;color:var(--ink2);margin-top:6px}
+.mini div{padding:3px 0;border-top:1px dashed var(--line)}
+/* offer editor */
+.prow{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#fcfcff}
+.prow .ph{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;color:var(--ink2)}
+.x{border:0;background:var(--red-l);color:var(--red);border-radius:8px;width:30px;height:30px;font-weight:800}
+.calc{margin-top:8px;font-size:13px;background:var(--free-l);color:#14532d;border-radius:9px;padding:7px 10px}
+.calc.low{background:var(--gold-l);color:#92400e}
+.chipset{display:flex;gap:6px;flex-wrap:wrap}
+.chipset button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:650;color:var(--ink2)}
+.chipset button.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(20,18,45,.5);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.modal.show{display:flex}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1e1b3a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90%;text-align:center}
+.toast.show{opacity:1}.toast.err{background:var(--red)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:14px}.kv b{color:var(--muted);font-weight:650;font-size:13px}
+.empty{color:var(--muted);text-align:center;padding:22px 8px}
+.spin{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(0,0,0,.12);border-top-color:var(--brand2);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="top"><div><b id="hdrTitle">Book a visit</b><small id="hdrSub">Care &amp; Cure</small></div><button id="hdrBtn" class="hide" data-act="refresh">Refresh</button></div>
+<div class="wrap" id="app"><div class="empty"><span class="spin"></span></div></div>
+<div class="nav hide" id="nav"></div>
+<div class="modal" id="modal"><div class="sheet"><div class="grab"></div><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== Settings ===== */
+var API_URL = 'https://script.google.com/macros/s/AKfycbxh2OapE6QQ7COoAc9K0mQ7NzqQVRAKPnV-FH9g0UGpb-OuivQpHliLkyxmV2UPNgCK/exec'; // the Apps Script web app address, ending in /exec
+
+/* ===== State ===== */
+var S = { info: null, home: null, view: 'book', sel: '', seat: 0, mrSession: localStorage.getItem('mb_session') || '',
+  step: 'phone', phone: '', state: '', editing: null };
+
+/* ===== Helpers ===== */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m, err) { var t = $('toast'); t.textContent = m; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = 'toast'; }, 3200); }
+function cid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function t12(t) { var m = String(t || '').split(':'); var h = +m[0]; if (isNaN(h)) return t || ''; return (h % 12 || 12) + ':' + m[1] + ' ' + (h < 12 ? 'AM' : 'PM'); }
+function configured() { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API_URL); }
+function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
+function landed(mrp, ptr, sch, sv) {
+  mrp = num(mrp); ptr = num(ptr); sv = num(sv);
+  if (!mrp && !ptr) return null;
+  var base = ptr || mrp * 0.85;
+  if (sch === 'lp' && sv > 0) base = base * (1 - Math.min(sv, 100) / 100);
+  if (sch === 'fq' && sv > 0) base = base * (sv / (sv + 1));
+  return { landed: Math.round(base * 100) / 100, ben: mrp ? Math.round((mrp - base) / mrp * 1000) / 10 : null };
+}
+function api(action, data) {
+  if (!configured()) return Promise.reject(new Error('This page is not connected yet. Please ask the hospital for the correct link.'));
+  var body = Object.assign({ action: action, mrSession: S.mrSession }, data || {});
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+    .then(function (r) { return r.json(); }, function () { throw new Error('No internet connection. Please try again.'); })
+    .then(function (j) {
+      if (!j.ok) { if (j.code === 'auth') signOutLocal(); var e = new Error(j.error || 'Something went wrong.'); e.code = j.code; throw e; }
+      return j.data;
+    });
+}
+function fail(e) { toast((e && e.message) || 'Something went wrong.', true); }
+function busy(btn, on, label) { if (!btn) return; if (on) { btn._t = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || 'Please wait…'; } else { btn.disabled = false; if (btn._t) btn.innerHTML = btn._t; } }
+function openModal(html) { $('modalBody').innerHTML = html; $('modal').classList.add('show'); }
+function closeModal() { $('modal').classList.remove('show'); S.editing = null; }
+$('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+function signOutLocal() { S.mrSession = ''; S.home = null; localStorage.removeItem('mb_session'); S.step = 'phone'; render(); }
+
+/* ===== Load ===== */
+function load(quiet) {
+  if (!S.mrSession) { render(); return Promise.resolve(); }
+  if (!quiet && !S.home) $('app').innerHTML = '<div class="empty"><span class="spin"></span> Loading slots…</div>';
+  return api('mrHome').then(function (d) {
+    S.home = d; S.info = d.info;
+    if (!S.sel || !d.days.some(function (x) { return x.date === S.sel; })) {
+      var first = d.days.filter(function (x) { return x.free > 0; })[0] || d.days[0];
+      S.sel = first ? first.date : '';
+    }
+    render();
+  }).catch(function (e) { if (e.code !== 'auth') { $('app').innerHTML = '<div class="banner err">' + esc(e.message) + '</div><button class="btn" data-act="refresh">Try again</button>'; } });
+}
+
+/* ===== Render ===== */
+function render() {
+  var signed = !!(S.mrSession && S.home);
+  $('nav').classList.toggle('hide', !signed);
+  $('hdrBtn').classList.toggle('hide', !signed);
+  $('hdrSub').textContent = signed ? S.home.me.name + ' · ' + S.home.me.company : ((S.info && S.info.hospital) || 'Care & Cure');
+  if (!S.mrSession) { $('app').innerHTML = signInView(); var f = document.querySelector('#app input'); if (f) f.focus(); return; }
+  if (!S.home) return;
+  var notices = S.home.notices.length;
+  $('nav').innerHTML = [['book', 'Book a slot'], ['mine', 'My bookings'], ['me', 'My details']].map(function (i) {
+    return '<button data-act="nav" data-v="' + i[0] + '" class="' + (S.view === i[0] ? 'on' : '') + '">' + i[1] + (i[0] === 'mine' && notices ? '<span class="dot">' + notices + '</span>' : '') + '</button>';
+  }).join('');
+  $('app').innerHTML = S.view === 'mine' ? mineView() : S.view === 'me' ? meView() : bookView();
+  if (S.view === 'book') { var on = document.querySelector('.dt.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+}
+
+function signInView() {
+  var h = '<div class="card"><h2>' + esc((S.info && S.info.hospital) || 'Care & Cure Hospital') + '</h2>' +
+    '<div class="sub">Book your visit with the doctor. ' + (S.info ? esc(S.info.rules.perDay) + ' slots a day, ' + esc(S.info.rules.days.join(', ')) + ', from ' + t12(S.info.rules.slots[0]) + '.' : '') + '</div>';
+  if (!configured()) return h + '<div class="banner err">This page is not connected yet. Please ask the hospital for the correct link.</div></div>';
+  if (S.step === 'phone') {
+    h += '<label>Your mobile number</label><input id="ph" type="tel" inputmode="numeric" maxlength="14" placeholder="10-digit mobile" value="' + esc(S.phone) + '">' +
+      '<div class="btns"><button class="btn" data-act="check">Continue</button></div>';
+  } else if (S.step === 'pin') {
+    h += '<div class="banner info">Welcome back. Enter your 4-digit PIN for ' + esc(S.phone) + '.</div>' +
+      '<input id="pin" class="pinbox" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">' +
+      '<div class="btns"><button class="btn" data-act="login">Sign in</button></div>' +
+      '<div class="btns"><button class="btn ghost sm" data-act="back">Change number</button></div>' +
+      '<div class="sub" style="margin-top:10px">Forgot your PIN? Please call the hospital and ask them to reset it.</div>';
+  } else if (S.step === 'set_pin') {
+    h += '<div class="banner ok">We found your number in our MR list. Choose your own 4-digit PIN. Only you will know it, and you use it each time you sign in.</div>' +
+      '<label>Your PIN</label><input id="pin" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">' +
+      '<label>Type it again</label><input id="pin2" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">' +
+      '<div class="btns"><button class="btn" data-act="start">Save PIN and continue</button></div>' +
+      '<div class="btns"><button class="btn ghost sm" data-act="back">Change number</button></div>';
+  } else {
+    h += '<div class="banner info">First time here? Tell us who you are. You only do this once.</div>' + profileFields({}) +
+      '<label>Choose your own 4-digit PIN</label><input id="pin" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">' +
+      '<label>Type it again</label><input id="pin2" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">' +
+      '<div class="btns"><button class="btn" data-act="start">Register and continue</button></div>' +
+      '<div class="btns"><button class="btn ghost sm" data-act="back">Change number</button></div>';
+  }
+  return h + '</div>';
+}
+function profileFields(p) {
+  return '<label>Full name *</label><input id="pf_name" value="' + esc(p.name || '') + '" autocomplete="name">' +
+    '<label>Company *</label><input id="pf_company" value="' + esc(p.company || '') + '">' +
+    '<div class="row"><div><label>Division</label><input id="pf_division" value="' + esc(p.division || '') + '"></div>' +
+    '<div><label>Area / HQ</label><input id="pf_territory" value="' + esc(p.territory || '') + '"></div></div>' +
+    '<label>Email</label><input id="pf_email" type="email" value="' + esc(p.email || '') + '" autocomplete="email">';
+}
+function readProfile() { return { name: $('pf_name').value, company: $('pf_company').value, division: $('pf_division').value, territory: $('pf_territory').value, email: $('pf_email').value }; }
+
+function bookView() {
+  var H = S.home, h = '';
+  H.notices.forEach(function (n) {
+    h += '<div class="banner err"><b>' + (n.status === 'Declined' ? 'Your request for an extra visit on ' + esc(n.label) + ', ' + t12(n.time) + ' was not approved.' : 'Your ' + esc(n.label) + ', ' + t12(n.time) + ' appointment was cancelled by the hospital.') + '</b><br>Reason: ' + esc(n.cancel_reason) +
+      (n.status === 'Declined' ? '' : '<br>Sorry for the trouble. You can pick another slot below.') + '<div class="btns"><button class="btn sm ghost" data-act="seen" data-id="' + esc(n.booking_id) + '">OK, got it</button></div></div>';
+  });
+  var up = H.bookings.filter(function (b) { return b.upcoming; })[0];
+  if (up) h += '<div class="banner warn">' + (up.status === 'Requested' ? 'Waiting for the doctor to approve: ' : 'Your next visit: ') + '<b>' + esc(up.label) + ' at ' + t12(up.time) + '</b>. ' +
+    (up.offers.length ? 'Prices added for ' + up.offers.length + ' product' + (up.offers.length > 1 ? 's' : '') + '.' : 'Add your prices and schemes before you come.') +
+    '<div class="btns"><button class="btn sm" data-act="offer" data-id="' + esc(up.booking_id) + '">' + (up.offers.length ? 'Edit prices & schemes' : 'Add prices & schemes') + '</button></div></div>';
+  else if (H.blockReason) h += '<div class="banner warn">' + esc(H.blockReason) + '</div>';
+  if (!H.days.length) return h + '<div class="empty">No days are open for booking right now.</div>';
+  h += '<div class="dates">' + H.days.map(function (d) {
+    var p = d.label.split(' '), mine = d.seats.some(function (s) { return s.state === 'mine'; }), asked = d.seats.some(function (s) { return s.pending; });
+    var over = d.seats.every(function (s) { return s.state === 'past' || s.state === 'closed'; });
+    var f = d.closed ? '<div class="f none">Closed</div>' : mine ? '<div class="f mine">' + (asked ? 'Asked' : 'Yours') + '</div>' : d.free ? '<div class="f">' + d.free + ' free</div>' : '<div class="f none">' + (over ? 'Over' : 'Full') + '</div>';
+    return '<button class="dt' + (d.date === S.sel ? ' on' : '') + (!d.free && !mine ? ' full' : '') + '" data-act="day" data-v="' + d.date + '"><div class="w">' + p[0] + '</div><div class="d">' + p[1] + '</div><div class="m">' + p[2] + '</div>' + f + '</button>';
+  }).join('') + '</div>';
+  var day = H.days.filter(function (d) { return d.date === S.sel; })[0] || H.days[0];
+  h += '<div class="theatre"><div class="screen">Doctor\'s cabin</div><div class="glow"></div><div class="daytitle">' + esc(day.label) + ' · ' + t12(day.seats[0].time) + ' to ' + t12(endTime(day)) + '</div>';
+  if (day.closed) h += '<div class="closedday">No visits on this day.</div>';
+  else h += '<div class="seats">' + day.seats.map(function (s) {
+    var lbl = { free: 'Free', taken: 'Booked', mine: s.pending ? 'Asked' : 'You', closed: 'Closed', past: s.state === 'past' ? 'Over' : '' }[s.state];
+    return '<button class="seat ' + s.state + (S.seat === s.n && s.state === 'free' ? ' sel' : '') + '" data-act="seat" data-n="' + s.n + '" ' + (s.state === 'free' || s.state === 'mine' ? '' : 'disabled') + ' aria-label="Slot ' + s.n + ' ' + t12(s.time) + ' ' + lbl + '">' +
+      '<div class="s">' + s.n + '</div><div class="t">' + t12(s.time).replace(' PM', '').replace(' AM', '') + '</div><div class="l">' + lbl + '</div></button>';
+  }).join('') + '</div>';
+  h += '<div class="legend"><span><i style="background:#22c55e"></i>Free</span><span><i style="background:#5b5891"></i>Booked</span><span><i style="background:#f59e0b"></i>Yours</span><span><i style="background:#991b1b"></i>Closed</span></div></div>';
+  var r = H.info.rules;
+  h += '<div class="sub" style="margin:8px 2px">Each slot is ' + r.slotMinutes + ' minutes. ' + r.perDay + ' MRs a day. ' + (r.monthly ? (r.monthly === 1 ? 'One visit' : r.monthly + ' visits') + ' a month; for more, ask the doctor from this page. ' : '') + (r.gap ? 'One visit every ' + r.gap + ' days. ' : '') + 'You can book up to ' + Math.round(r.ahead / 30 * 10) / 10 + ' months ahead. ' +
+    'Booking and cancelling close ' + r.cutoff + ' minutes before the slot. ' + esc(H.info.venue) + '.</div>';
+  return h;
+}
+function endTime(day) { var last = day.seats[day.seats.length - 1].time.split(':'); var m = +last[0] * 60 + +last[1] + S.home.info.rules.slotMinutes; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+
+function bookingCard(b) {
+  var st = b.status, cls = b.upcoming ? 'up' : (st.indexOf('Cancelled') === 0 || st === 'Declined' ? 'cx' : '');
+  var pill = { 'Booked': '<span class="pill gold">Booked</span>', 'Visited': '<span class="pill green">Visited</span>', 'No-show': '<span class="pill red">Missed</span>',
+    'Cancelled by MR': '<span class="pill">You cancelled</span>', 'Cancelled by hospital': '<span class="pill red">Cancelled by hospital</span>',
+    'Requested': '<span class="pill blue">Waiting for approval</span>', 'Declined': '<span class="pill red">Not approved</span>' }[st] || '<span class="pill">' + esc(st) + '</span>';
+  var h = '<div class="bk ' + cls + '"><div class="hd"><div><div class="when">' + esc(b.label) + ' · ' + t12(b.time) + '</div><div class="sub">Slot ' + esc(b.slot_no) + (b.purpose ? ' · ' + esc(b.purpose) : '') + '</div></div>' + pill + '</div>';
+  if (b.cancelled_by === 'hospital') h += '<div class="banner err" style="margin:8px 0 0">Reason: ' + esc(b.cancel_reason) + '</div>';
+  if (b.offers.length || b.benefits.length) {
+    h += '<div class="mini">' + b.offers.map(function (o) {
+      return '<div><b>' + esc(o.brand) + '</b> · MRP ' + esc(o.mrp || '–') + ' · PTR ' + esc(o.ptr || '–') + (o.landed ? ' · landed ₹' + esc(o.landed) : '') + (o.benefit_pct ? ' · ' + esc(o.benefit_pct) + '%' : '') + '</div>';
+    }).join('') + b.benefits.map(function (x) { return '<div>★ ' + esc(x.type) + ': ' + esc(x.description) + (x.status !== 'Promised' ? ' <span class="pill">' + esc(x.status) + '</span>' : '') + '</div>'; }).join('') + '</div>';
+  }
+  var btn = '';
+  if (b.can_edit) btn += '<button class="btn sm" data-act="offer" data-id="' + esc(b.booking_id) + '">' + (b.offers.length ? 'Edit prices & schemes' : 'Add prices & schemes') + '</button>';
+  if (b.can_cancel) btn += '<button class="btn sm red" data-act="cancel" data-id="' + esc(b.booking_id) + '">' + (st === 'Requested' ? 'Withdraw request' : 'Cancel booking') + '</button>';
+  if (b.cancelled_by === 'hospital' && b.mr_seen !== 'yes') btn += '<button class="btn sm ghost" data-act="seen" data-id="' + esc(b.booking_id) + '">OK, got it</button>';
+  return h + (btn ? '<div class="btns">' + btn + '</div>' : '') + '</div>';
+}
+function mineView() {
+  var b = S.home.bookings;
+  if (!b.length) return '<div class="empty">No bookings yet.<div class="btns" style="justify-content:center"><button class="btn sm" data-act="nav" data-v="book">Book a slot</button></div></div>';
+  var up = b.filter(function (x) { return x.upcoming; }), past = b.filter(function (x) { return !x.upcoming; });
+  return (up.length ? '<h3>Coming up</h3>' + up.map(bookingCard).join('') : '') + (past.length ? '<h3>Earlier</h3>' + past.map(bookingCard).join('') : '');
+}
+function meView() {
+  var m = S.home.me;
+  return '<div class="card"><h2>My details</h2><div class="kv"><b>Mobile</b><span>' + esc(m.mobile) + '</span></div>' + profileFields(m) +
+    '<div class="btns"><button class="btn" data-act="saveProfile">Save my details</button></div></div>' +
+    '<div class="card"><div class="sub">To change your mobile number or PIN, please call the hospital.</div><div class="btns"><button class="btn ghost" data-act="logout">Sign out of this phone</button></div></div>';
+}
+
+/* ===== Booking ===== */
+function seatSheet(n) {
+  var day = S.home.days.filter(function (d) { return d.date === S.sel; })[0]; var s = day.seats[n - 1];
+  if (s.state === 'mine') { S.view = 'mine'; render(); return; }
+  if (S.home.blockReason) { toast(S.home.blockReason, true); return; }
+  S.seat = n; render();
+  openModal('<h2>Book ' + esc(day.label) + ' at ' + t12(s.time) + '?</h2><div class="sub">Slot ' + n + ' of ' + day.seats.length + ' · ' + esc(S.home.info.venue) + '</div>' +
+    '<label>What will you discuss?</label><input id="purpose" maxlength="300" placeholder="e.g. New HCG price, CME proposal">' +
+    '<div id="reqbox"></div><div class="btns"><button class="btn green" data-act="confirmBook" data-n="' + n + '">Book this slot</button></div>' +
+    '<div class="btns"><button class="btn ghost" data-act="close">Not now</button></div>');
+}
+function confirmBook(btn, asRequest) {
+  var n = Number(btn.getAttribute('data-n')), purpose = $('purpose').value;
+  if (asRequest && purpose.trim().length < 5) { toast('Please tell the doctor why you need this extra visit.', true); return; }
+  busy(btn, true, asRequest ? 'Sending…' : 'Booking…');
+  api('mrBook', { date: S.sel, slot_no: n, purpose: purpose, client_id: btn.getAttribute('data-cid') || cid(), request: !!asRequest }).then(function (r) {
+    closeModal(); S.seat = 0;
+    if (r.status === 'Requested') {
+      toast('Request sent');
+      return load(true).then(function () {
+        openModal('<h2>Request sent</h2><div class="banner info"><b>' + esc(r.label) + ' at ' + t12(r.time) + '</b><br>This seat is held for you while the doctor decides. Open this page again to see the answer.</div>' +
+          '<div class="btns"><button class="btn" data-act="offer" data-id="' + esc(r.booking_id) + '">Add prices & schemes</button></div><div class="btns"><button class="btn ghost" data-act="close">Later</button></div>');
+      });
+    }
+    toast('Booked: ' + r.label + ' at ' + t12(r.time));
+    return load(true).then(function () {
+      openModal('<h2>You are booked ✓</h2><div class="banner ok"><b>' + esc(r.label) + ' at ' + t12(r.time) + '</b><br>' + esc(S.home.info.venue) + '</div>' +
+        '<div class="sub">' + esc(S.home.info.note || '') + '</div><div class="sub" style="margin-top:6px">Adding your prices and schemes now saves time at the visit.</div>' +
+        '<div class="btns"><button class="btn" data-act="offer" data-id="' + esc(r.booking_id) + '">Add prices & schemes</button></div><div class="btns"><button class="btn ghost" data-act="close">Later</button></div>');
+    });
+  }).catch(function (e) {
+    busy(btn, false);
+    if (e.code === 'needs_request') {
+      $('reqbox').innerHTML = '<div class="banner warn">' + esc(e.message) + '</div><label>Why do you need another visit? *</label>' +
+        '<div class="btns"><button class="btn" data-act="sendRequest" data-n="' + n + '" data-cid="' + cid() + '">Ask the doctor for permission</button></div>';
+      var b0 = document.querySelector('[data-act=confirmBook]'); if (b0) b0.classList.add('hide');
+      $('purpose').placeholder = 'e.g. New launch, urgent stock issue'; $('purpose').focus();
+      return;
+    }
+    fail(e); load(true);
+  });
+}
+
+/* ===== Prices, schemes, benefits ===== */
+function blankOffer() { return { brand: '', generic: '', pack: '', grp: '', mrp: '', ptr: '', scheme: 'none', scheme_value: '', activity: '', min_qty: '', valid_till: '', notes: '' }; }
+function offerEditor(id) {
+  var b = S.home.bookings.filter(function (x) { return x.booking_id === id; })[0]; if (!b) return;
+  S.editing = { id: id, offers: b.offers.length ? b.offers.map(function (o) { return Object.assign({}, o); }) : [blankOffer()], benefits: b.benefits.map(function (x) { return Object.assign({}, x); }) };
+  drawEditor();
+}
+function drawEditor() {
+  var E = S.editing, b = S.home.bookings.filter(function (x) { return x.booking_id === E.id; })[0], prods = S.home.products;
+  var h = '<h2>Prices &amp; schemes</h2><div class="sub">For your visit on ' + esc(b.label) + ' at ' + t12(b.time) + '. You can change this until the visit.</div>';
+  E.offers.forEach(function (o, i) {
+    var L = landed(o.mrp, o.ptr, o.scheme, o.scheme_value);
+    h += '<div class="prow" data-i="' + i + '"><div class="ph"><span>Product ' + (i + 1) + '</span>' + (E.offers.length > 1 ? '<button class="x" data-act="rmOffer" data-i="' + i + '" aria-label="Remove">×</button>' : '') + '</div>';
+    if (prods.length) h += '<label>Pick from your products in our list</label><select data-act="pick" data-i="' + i + '"><option value="">Pick, or type a new one below</option>' +
+      prods.map(function (p, j) { return '<option value="' + j + '"' + (p.brand === o.brand ? ' selected' : '') + '>' + esc(p.brand) + (p.pack ? ' (' + esc(p.pack) + ')' : '') + '</option>'; }).join('') + '</select>';
+    h += '<label>Brand name *</label><input data-f="brand" data-i="' + i + '" value="' + esc(o.brand) + '" placeholder="e.g. EEMA HP 10000">' +
+      '<div class="row"><div><label>Composition</label><input data-f="generic" data-i="' + i + '" value="' + esc(o.generic) + '" placeholder="e.g. HCG"></div><div><label>Pack</label><input data-f="pack" data-i="' + i + '" value="' + esc(o.pack) + '" placeholder="e.g. 10 tabs"></div></div>' +
+      '<div class="row"><div><label>MRP (₹)</label><input data-f="mrp" data-i="' + i + '" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(o.mrp) + '"></div><div><label>PTR / landing (₹)</label><input data-f="ptr" data-i="' + i + '" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(o.ptr) + '"></div></div>' +
+      '<label>Scheme</label><select data-f="scheme" data-i="' + i + '">' + [['none', 'No scheme'], ['fq', 'Free quantity (buy X, get 1 free)'], ['lp', '% off the landing price'], ['act', 'Hospital activity on purchase (CME, event)']].map(function (s) { return '<option value="' + s[0] + '"' + (o.scheme === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>';
+    if (o.scheme === 'fq' || o.scheme === 'lp') h += '<label>' + (o.scheme === 'fq' ? 'Buy how many to get 1 free?' : 'Reduction (%)') + '</label><input data-f="scheme_value" data-i="' + i + '" type="number" inputmode="decimal" min="0" value="' + esc(o.scheme_value) + '">';
+    if (o.scheme === 'act') h += '<label>Activity details</label><input data-f="activity" data-i="' + i + '" value="' + esc(o.activity) + '" placeholder="CME, event, trip…">';
+    h += '<div class="row"><div><label>Minimum order</label><input data-f="min_qty" data-i="' + i + '" value="' + esc(o.min_qty) + '" placeholder="e.g. 100 strips"></div><div><label>Offer valid till</label><input data-f="valid_till" data-i="' + i + '" type="date" value="' + esc(o.valid_till) + '"></div></div>' +
+      '<label>Notes</label><input data-f="notes" data-i="' + i + '" value="' + esc(o.notes) + '" placeholder="Stockist, availability, conditions">' +
+      '<div class="calc' + (L && L.ben !== null && L.ben < 20 ? ' low' : '') + '" id="calc' + i + '">' + calcText(L) + '</div></div>';
+  });
+  h += '<button class="btn sec" data-act="addOffer">+ Add another product</button>';
+  h += '<h3>Extra benefits you can offer</h3><div class="sub">CME, conference, samples, patient camp, credit note… The hospital keeps track of what was promised.</div>';
+  E.benefits.forEach(function (x, i) {
+    var locked = x.status && x.status !== 'Promised';
+    h += '<div class="prow"><div class="ph"><span>Benefit ' + (i + 1) + (locked ? ' · ' + esc(x.status) : '') + '</span>' + (locked ? '' : '<button class="x" data-act="rmBen" data-i="' + i + '" aria-label="Remove">×</button>') + '</div>' +
+      '<div class="chipset" style="margin-top:8px">' + S.home.info.benefitTypes.map(function (t) { return '<button data-act="benType" data-i="' + i + '" data-v="' + esc(t) + '" class="' + (x.type === t ? 'on' : '') + '" ' + (locked ? 'disabled' : '') + '>' + esc(t) + '</button>'; }).join('') + '</div>' +
+      '<label>What exactly? *</label><input data-b="description" data-i="' + i + '" value="' + esc(x.description) + '" ' + (locked ? 'disabled' : '') + ' placeholder="e.g. CME on PCOS for 30 doctors">' +
+      '<div class="row"><div><label>On what condition?</label><input data-b="condition" data-i="' + i + '" value="' + esc(x.condition) + '" ' + (locked ? 'disabled' : '') + ' placeholder="e.g. on 200 vials a quarter"></div><div><label>Approx. value (₹)</label><input data-b="value_rs" data-i="' + i + '" type="number" inputmode="numeric" min="0" value="' + esc(x.value_rs) + '" ' + (locked ? 'disabled' : '') + '></div></div></div>';
+  });
+  h += '<button class="btn sec" data-act="addBen">+ Add a benefit</button>';
+  h += '<div class="btns" style="position:sticky;bottom:-20px;background:#fff;padding:10px 0"><button class="btn" data-act="saveOffer">Save</button><button class="btn ghost" data-act="close">Close</button></div>';
+  var keep = document.activeElement && document.activeElement.getAttribute && [document.activeElement.getAttribute('data-f') || document.activeElement.getAttribute('data-b'), document.activeElement.getAttribute('data-i')];
+  var top = $('modalBody').parentNode.scrollTop;
+  openModal(h);
+  $('modalBody').parentNode.scrollTop = top;
+  if (keep && keep[0]) { var el = document.querySelector('[data-f="' + keep[0] + '"][data-i="' + keep[1] + '"],[data-b="' + keep[0] + '"][data-i="' + keep[1] + '"]'); if (el) el.focus(); }
+}
+function calcText(L) {
+  if (!L) return 'Enter MRP and PTR to see the landed price.';
+  return 'Landed price <b>₹' + L.landed.toFixed(2) + '</b>' + (L.ben !== null ? ' · Benefit to hospital <b>' + L.ben + '%</b>' : '');
+}
+function onEditorInput(el) {
+  var E = S.editing; if (!E) return;
+  var i = Number(el.getAttribute('data-i'));
+  if (el.hasAttribute('data-f')) {
+    var f = el.getAttribute('data-f'); E.offers[i][f] = el.value;
+    if (f === 'scheme') { drawEditor(); return; }
+    var o = E.offers[i], L = landed(o.mrp, o.ptr, o.scheme, o.scheme_value), c = $('calc' + i);
+    if (c) { c.innerHTML = calcText(L); c.className = 'calc' + (L && L.ben !== null && L.ben < 20 ? ' low' : ''); }
+  } else if (el.hasAttribute('data-b')) E.benefits[i][el.getAttribute('data-b')] = el.value;
+}
+function saveOffer(btn) {
+  var E = S.editing;
+  var offers = E.offers.filter(function (o) { return String(o.brand).trim(); });
+  for (var i = 0; i < offers.length; i++) {
+    var o = offers[i];
+    if (num(o.mrp) && num(o.ptr) && num(o.ptr) > num(o.mrp)) { toast(o.brand + ': the PTR is higher than the MRP. Please check.', true); return; }
+    if ((o.scheme === 'fq' || o.scheme === 'lp') && !num(o.scheme_value)) { toast(o.brand + ': enter the scheme value, or pick No scheme.', true); return; }
+  }
+  var bad = E.benefits.filter(function (x) { return !String(x.description || '').trim(); })[0];
+  if (bad) { toast('Describe each benefit, or remove the empty one.', true); return; }
+  busy(btn, true, 'Saving…');
+  api('mrSaveOffer', { booking_id: E.id, offers: offers, benefits: E.benefits }).then(function (r) {
+    closeModal(); toast('Saved ' + r.offers + ' product' + (r.offers === 1 ? '' : 's') + (r.benefits ? ' and ' + r.benefits + ' benefit' + (r.benefits === 1 ? '' : 's') : '')); load(true);
+  }).catch(function (e) { busy(btn, false); fail(e); });
+}
+
+/* ===== Events ===== */
+document.addEventListener('input', function (e) { if (e.target.closest('#modal')) onEditorInput(e.target); });
+document.addEventListener('change', function (e) {
+  var el = e.target;
+  if (el.getAttribute('data-act') === 'pick' && S.editing) {
+    var p = S.home.products[Number(el.value)], i = Number(el.getAttribute('data-i'));
+    if (p) { var o = S.editing.offers[i]; o.brand = p.brand; o.generic = p.gen || o.generic; o.pack = p.pack || o.pack; o.grp = p.grp || ''; if (p.mrp) o.mrp = p.mrp; if (p.ptr) o.ptr = p.ptr; drawEditor(); }
+  } else if (el.getAttribute('data-f') === 'scheme') onEditorInput(el);
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter' || !e.target.matches('#app input')) return;
+  var b = document.querySelector('#app .btn:not(.ghost)'); if (b) b.click();
+});
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT') return;
+  var a = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+  if (a === 'nav') { S.view = el.getAttribute('data-v'); render(); window.scrollTo(0, 0); }
+  else if (a === 'refresh') load();
+  else if (a === 'close') closeModal();
+  else if (a === 'day') { S.sel = el.getAttribute('data-v'); S.seat = 0; render(); }
+  else if (a === 'seat') seatSheet(Number(el.getAttribute('data-n')));
+  else if (a === 'confirmBook') confirmBook(el);
+  else if (a === 'sendRequest') confirmBook(el, true);
+  else if (a === 'offer') { closeModal(); offerEditor(id); }
+  else if (a === 'addOffer') { S.editing.offers.push(blankOffer()); drawEditor(); }
+  else if (a === 'rmOffer') { S.editing.offers.splice(Number(el.getAttribute('data-i')), 1); drawEditor(); }
+  else if (a === 'addBen') { S.editing.benefits.push({ type: 'CME', description: '', condition: '', value_rs: '' }); drawEditor(); }
+  else if (a === 'rmBen') { S.editing.benefits.splice(Number(el.getAttribute('data-i')), 1); drawEditor(); }
+  else if (a === 'benType') { S.editing.benefits[Number(el.getAttribute('data-i'))].type = el.getAttribute('data-v'); drawEditor(); }
+  else if (a === 'saveOffer') saveOffer(el);
+  else if (a === 'cancel') cancelSheet(id);
+  else if (a === 'confirmCancel') confirmCancel(el, id);
+  else if (a === 'seen') api('mrSeen', { booking_id: id }).then(function () { load(true); }).catch(fail);
+  else if (a === 'saveProfile') { busy(el, true); api('mrProfile', { profile: readProfile() }).then(function () { toast('Saved'); return load(true); }).catch(function (x) { busy(el, false); fail(x); }); }
+  else if (a === 'logout') { api('mrLogout').catch(function () {}).then(signOutLocal); }
+  else if (a === 'check') check(el);
+  else if (a === 'login') login(el);
+  else if (a === 'start') start(el);
+  else if (a === 'back') { S.step = 'phone'; render(); }
+});
+function cancelSheet(id) {
+  var b = S.home.bookings.filter(function (x) { return x.booking_id === id; })[0];
+  openModal('<h2>Cancel ' + esc(b.label) + ' at ' + t12(b.time) + '?</h2><div class="sub">The slot will open for another MR.</div>' +
+    '<label>Reason (optional)</label><input id="cxr" maxlength="300">' +
+    '<div class="btns"><button class="btn red" data-act="confirmCancel" data-id="' + esc(id) + '">Cancel my booking</button></div><div class="btns"><button class="btn ghost" data-act="close">Keep it</button></div>');
+}
+function confirmCancel(btn, id) {
+  busy(btn, true, 'Cancelling…');
+  api('mrCancel', { booking_id: id, reason: $('cxr').value }).then(function () { closeModal(); toast('Booking cancelled'); load(true); }).catch(function (e) { busy(btn, false); fail(e); });
+}
+function digits(v) { var d = String(v || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; }
+function check(btn) {
+  var p = digits($('ph').value);
+  if (p.length !== 10) { toast('Please enter your 10-digit mobile number.', true); return; }
+  S.phone = p; busy(btn, true);
+  api('mrCheck', { phone: p }).then(function (r) { S.step = r.state; render(); }).catch(function (e) { busy(btn, false); fail(e); });
+}
+function login(btn) {
+  var pin = $('pin').value.trim(); if (!/^\d{4,6}$/.test(pin)) { toast('Enter your PIN.', true); return; }
+  busy(btn, true, 'Signing in…');
+  api('mrLogin', { phone: S.phone, pin: pin }).then(gotSession).catch(function (e) { busy(btn, false); fail(e); });
+}
+function start(btn) {
+  var pin = $('pin').value.trim(), pin2 = $('pin2').value.trim();
+  if (!/^\d{4}$/.test(pin)) { toast('Choose a 4-digit PIN.', true); return; }
+  if (pin !== pin2) { toast('The two PINs do not match.', true); return; }
+  var data = { phone: S.phone, pin: pin };
+  if (S.step === 'new') { data.profile = readProfile(); if (data.profile.name.trim().length < 3 || data.profile.company.trim().length < 2) { toast('Please enter your name and company.', true); return; } }
+  busy(btn, true);
+  api('mrStart', data).then(function (r) { gotSession(r); if (r.isNew) toast('Welcome! You can book now.'); }).catch(function (e) { busy(btn, false); fail(e); });
+}
+function gotSession(r) { S.mrSession = r.mrSession; localStorage.setItem('mb_session', r.mrSession); S.view = 'book'; S.home = null; load(); }
+
+/* ===== Start ===== */
+(function init() {
+  var q = new URLSearchParams(location.search);
+  if (q.get('m')) S.phone = digits(q.get('m'));
+  if (S.mrSession) load();
+  else { render(); if (configured()) api('info').then(function (i) { S.info = i; render(); }).catch(function () {}); }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
