@@ -118,6 +118,13 @@ textarea{min-height:64px;resize:vertical}
 .tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow)}
 .tile .n{font-size:22px;font-weight:800}.tile .k{font-size:12px;color:var(--muted);font-weight:650}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.rk{position:relative;display:inline-block;cursor:help;border-bottom:1px dotted var(--brand2);outline:none}
+.rk-ic{font-size:10px;color:var(--brand2);margin-left:4px}
+.rk-pop{display:none;position:absolute;left:0;top:calc(100% + 4px);z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:8px 10px;min-width:320px;max-height:320px;overflow:auto;font-weight:400}
+.rk:hover .rk-pop,.rk:focus .rk-pop,.rk.open .rk-pop{display:block}
+.rk-pop table{font-size:12px}.rk-pop td,.rk-pop th{padding:3px 5px}
+.rk-me{background:var(--brand-l);font-weight:600}
+@media (max-width:640px){.rk-pop{position:fixed;left:3vw;right:3vw;top:18vh;min-width:0}}
 table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff}
 th,td{text-align:left;padding:8px 7px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12px;color:var(--muted);font-weight:700;background:#fafaff;position:sticky;top:0}
@@ -333,9 +340,10 @@ function openBooking(id) {
     (b.pharmacom_sub_id ? '<b>PharmaCom</b><span>In approval queue</span>' : '') + (m.noshows ? '<b>Missed</b><span class="bad">' + m.noshows + ' booked visit' + (m.noshows > 1 ? 's' : '') + '</span>' : '') + '</div>';
   h += '<div class="btns"><a class="btn sm ghost" href="tel:+91' + esc(digits(b.mobile)) + '">Call</a><a class="btn sm ghost" target="_blank" rel="noopener" href="' + esc(wa(b.mobile, 'Hello ' + b.mr_name + ', ')) + '">WhatsApp</a><button class="btn sm ghost" data-act="history" data-id="' + esc(b.mr_id) + '">Past visits</button></div>';
   h += '<h3>Prices &amp; schemes</h3>' + (offers.length ? '<div class="tw"><table><tr><th>Brand</th><th class="num">MRP</th><th class="num">PTR</th><th>Scheme</th><th class="num">Landed</th><th class="num">Benefit</th></tr>' + offers.map(function (o) {
-    return '<tr><td><b>' + esc(o.brand) + '</b>' + (o.generic ? '<br><small>' + esc(o.generic) + '</small>' : '') + (o.min_qty ? '<br><small>Min ' + esc(o.min_qty) + '</small>' : '') + '</td><td class="num">' + esc(o.mrp) + '</td><td class="num">' + esc(o.ptr) + '</td><td>' + esc(schemeText(o)) + '</td><td class="num">' + esc(o.landed) + '</td><td class="num">' + (o.benefit_pct ? esc(o.benefit_pct) + '%' : '') + '</td></tr>';
+    return '<tr><td><b><span class="rk" tabindex="0" onclick="this.classList.toggle(\'open\')">' + esc(o.brand) + '<span class="rk-ic">⇅</span><span class="rk-pop" id="rk-' + esc(o.offer_id) + '">Loading other companies…</span></span></b>' + (o.generic ? '<br><small>' + esc(o.generic) + '</small>' : '') + (o.min_qty ? '<br><small>Min ' + esc(o.min_qty) + '</small>' : '') + '</td><td class="num">' + esc(o.mrp) + '</td><td class="num">' + esc(o.ptr) + '</td><td>' + esc(schemeText(o)) + '</td><td class="num">' + esc(o.landed) + '</td><td class="num">' + (o.benefit_pct ? esc(o.benefit_pct) + '%' : '') + '</td></tr>';
   }).join('') + '</table></div>' : '<div class="sub">None entered yet.</div>');
   h += '<h3>Benefits assured</h3>' + (bens.length ? bens.map(benLine).join('') : '<div class="sub">None yet.</div>');
+  h += '<h3>Your pharmacy</h3><div id="phx" class="sub">Checking what you stock from ' + esc(b.company) + '…</div>';
   var a = '';
   if (b.status === 'Requested' && S.D.me.role === 'admin') a += '<button class="btn sm green" data-act="approve" data-id="' + esc(id) + '">Approve extra visit</button><button class="btn sm red" data-act="decline" data-id="' + esc(id) + '">Decline</button>';
   if (b.status !== 'Cancelled by MR' && b.status !== 'Cancelled by hospital' && b.status !== 'Declined') a += '<button class="btn sm sec" data-act="editOffer" data-id="' + esc(id) + '">Edit prices &amp; benefits</button>';
@@ -347,7 +355,29 @@ function openBooking(id) {
   h += '<label>Note for yourself</label><textarea id="anote">' + esc(b.admin_note || '') + '</textarea>';
   h += '<div class="btns">' + a + '</div><div class="btns"><button class="btn ghost" data-act="close">Close</button></div>';
   openModal(h);
+  loadPharmacy(id);
 }
+/* mb1.3: what you stock from this company, and each offered drug ranked against other companies */
+var ST_TXT = { active: 'Active', planned: 'Planned', discussion: 'In discussion', discontinued: 'Discontinued', '': '' };
+function loadPharmacy(id) {
+  api('pharmacyFor', { booking_id: id }).then(function (r) {
+    var el = $('phx'); if (!el) return;
+    if (!r.drugs.length) el.innerHTML = 'No drugs from ' + esc(r.company) + ' in your PharmaCom Drug Master.';
+    else {
+      var stocked = r.drugs.filter(function (d) { return d.inStock; }).length;
+      el.innerHTML = '<div style="margin-bottom:6px">' + r.drugs.length + ' drug' + (r.drugs.length > 1 ? 's' : '') + ' from ' + esc(r.company) + ' in Drug Master, ' + stocked + ' in stock.</div><div class="tw"><table><tr><th>Brand</th><th>Group</th><th class="num">Landed</th><th class="num">Benefit</th><th>Scheme</th><th>Status</th><th class="num">Stock</th></tr>' +
+        r.drugs.map(function (d) { return '<tr><td><b>' + esc(d.brand) + '</b><br><small>' + esc(d.pack) + '</small></td><td><small>' + esc(d.grp) + '</small></td><td class="num">' + esc(d.landed) + '</td><td class="num">' + esc(d.ben) + '%</td><td><small>' + esc(schemeLbl(d)) + '</small></td><td>' + esc(ST_TXT[d.status] || '') + '</td><td class="num">' + (d.inStock ? (d.qty !== '' ? esc(d.qty) : 'Yes') : 'No') + '</td></tr>'; }).join('') + '</table></div><div class="sub" style="margin-top:4px">From PharmaCom\'s Drug Master as last synced to its sheet.</div>';
+    }
+    Object.keys(r.ranks || {}).forEach(function (oid) {
+      var pop = $('rk-' + oid); if (!pop) return; var k = r.ranks[oid];
+      if (!k.grp) { pop.innerHTML = 'Set the drug group for this drug to compare it with other companies.'; return; }
+      if (k.rows.length < 2) { pop.innerHTML = 'No other brand of ' + esc(k.grp) + ' in Drug Master or recent MR offers.'; return; }
+      pop.innerHTML = '<div style="font-size:11px;font-weight:600;margin-bottom:4px">' + esc(k.grp) + ': ranked by landed price ' + esc(k.basis) + '</div><table><tr><th>#</th><th>Brand</th><th>Company</th><th class="num">Landed</th><th>Scheme</th><th>Status</th></tr>' +
+        k.rows.map(function (x, i) { return '<tr class="' + (x.me ? 'rk-me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(x.brand) + '<br><small>' + esc(x.pack || '') + '</small></td><td><small>' + esc(x.co || '') + '</small></td><td class="num">' + esc(x.landed) + (k.basis === 'per tablet' ? '<br><small>' + esc(x.per) + '/tab</small>' : '') + '</td><td><small>' + esc(x.sch) + '<br>' + esc(x.from) + '</small></td><td><small>' + esc(ST_TXT[x.status] || '') + (x.inStock ? ' · in stock' : '') + '</small></td></tr>'; }).join('') + '</table>' + (k.basis === 'per pack' ? '<div class="sub">Pack sizes are not all clear, so this is per pack.</div>' : '');
+    });
+  }).catch(function (e) { var el = $('phx'); if (el) el.textContent = 'Could not read PharmaCom just now: ' + plain(e && e.message); });
+}
+function schemeLbl(d) { return d.sch === 'fq' && d.sv ? d.sv + '+' + (d.sf || 1) + ' free' : d.sch === 'lp' && d.sv ? d.sv + '% off' : d.sch === 'act' ? 'Activity' : '—'; }
 function monthVisits(mrId, day) { return S.D.bookings.filter(function (b) { return b.mr_id === mrId && b.date.slice(0, 7) === day.slice(0, 7) && ['Booked', 'Visited', 'No-show'].indexOf(b.status) >= 0; }).length; }
 function schemeText(o) { return o.scheme === 'fq' && o.scheme_value ? 'Buy ' + o.scheme_value + ' get 1' : o.scheme === 'lp' && o.scheme_value ? o.scheme_value + '% off' : o.scheme === 'act' ? 'Activity: ' + (o.activity || '') : '—'; }
 function benLine(x) {
