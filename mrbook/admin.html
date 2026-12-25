@@ -166,12 +166,12 @@ function t12(t) { var m = String(t || '').split(':'); var h = +m[0]; if (isNaN(h
 function configured() { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API_URL); }
 function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
 function money(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
-function landed(mrp, ptr, sch, sv) {
-  mrp = num(mrp); ptr = num(ptr); sv = num(sv);
+function landed(mrp, ptr, sch, sv, sf) {
+  mrp = num(mrp); ptr = num(ptr); sv = num(sv); sf = num(sf) || 1;
   if (!mrp && !ptr) return null;
   var base = ptr || mrp * 0.85;
   if (sch === 'lp' && sv > 0) base = base * (1 - Math.min(sv, 100) / 100);
-  if (sch === 'fq' && sv > 0) base = base * (sv / (sv + 1));
+  if (sch === 'fq' && sv > 0) base = base * (sv / (sv + sf));
   return { landed: Math.round(base * 100) / 100, ben: mrp ? Math.round((mrp - base) / mrp * 1000) / 10 : null };
 }
 var DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -394,7 +394,7 @@ function loadPharmacy(id) {
 }
 function schemeLbl(d) { return d.sch === 'fq' && d.sv ? d.sv + '+' + (d.sf || 1) + ' free' : d.sch === 'lp' && d.sv ? d.sv + '% off' : d.sch === 'act' ? 'Activity' : '—'; }
 function monthVisits(mrId, day) { return S.D.bookings.filter(function (b) { return b.mr_id === mrId && b.date.slice(0, 7) === day.slice(0, 7) && ['Booked', 'Visited', 'No-show'].indexOf(b.status) >= 0; }).length; }
-function schemeText(o) { return o.scheme === 'fq' && o.scheme_value ? 'Buy ' + o.scheme_value + ' get 1' : o.scheme === 'lp' && o.scheme_value ? o.scheme_value + '% off' : o.scheme === 'act' ? 'Activity: ' + (o.activity || '') : '—'; }
+function schemeText(o) { return o.scheme === 'fq' && o.scheme_value ? o.scheme_value + ' + ' + (o.scheme_free || 1) + ' free' : o.scheme === 'lp' && o.scheme_value ? o.scheme_value + '% off' : o.scheme === 'act' ? 'Activity: ' + (o.activity || '') : '—'; }
 function benLine(x) {
   var opts = S.D.benefitStatus.map(function (s) { return '<option' + (s === x.status ? ' selected' : '') + '>' + s + '</option>'; }).join('');
   return '<div class="prow"><div><b>' + esc(x.type) + ':</b> ' + esc(x.description) + (x.condition ? '<div class="sub">On: ' + esc(x.condition) + '</div>' : '') + (x.value_rs ? '<div class="sub">About ' + money(num(x.value_rs)) + '</div>' : '') + '</div>' +
@@ -583,7 +583,7 @@ function poster() {
 }
 
 /* ===== Offer editor (hospital side) ===== */
-function blankOffer() { return { brand: '', generic: '', pack: '', grp: '', mrp: '', ptr: '', scheme: 'none', scheme_value: '', activity: '', min_qty: '', valid_till: '', notes: '' }; }
+function blankOffer() { return { brand: '', generic: '', pack: '', grp: '', mrp: '', ptr: '', scheme: 'none', scheme_value: '', scheme_free: '', activity: '', min_qty: '', valid_till: '', notes: '' }; }
 function editOffer(id) {
   S.editing = { id: id, offers: offersOf(id).map(function (o) { return Object.assign({}, o); }), benefits: bensOf(id).map(function (x) { return Object.assign({}, x); }) };
   if (!S.editing.offers.length) S.editing.offers.push(blankOffer());
@@ -594,13 +594,14 @@ function drawEditor() {
   var h = '<h2>Prices &amp; benefits · ' + esc(b.mr_name) + '</h2><div class="sub">' + esc(b.company) + ' · ' + esc(lbl(b.date)) + '</div>';
   h += '<datalist id="grps">' + S.D.groups.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>';
   E.offers.forEach(function (o, i) {
-    var L = landed(o.mrp, o.ptr, o.scheme, o.scheme_value);
+    var L = landed(o.mrp, o.ptr, o.scheme, o.scheme_value, o.scheme_free);
     h += '<div class="prow"><div class="ph"><span>Product ' + (i + 1) + '</span><button class="x" data-act="rmOffer" data-i="' + i + '">×</button></div>' +
       '<div class="row"><div><label>Brand *</label><input data-f="brand" data-i="' + i + '" value="' + esc(o.brand) + '"></div><div><label>Drug group</label><input data-f="grp" data-i="' + i + '" list="grps" value="' + esc(o.grp) + '" placeholder="e.g. DUPHASTONE"></div></div>' +
       '<div class="row"><div><label>Composition</label><input data-f="generic" data-i="' + i + '" value="' + esc(o.generic) + '"></div><div><label>Pack</label><input data-f="pack" data-i="' + i + '" value="' + esc(o.pack) + '"></div></div>' +
       '<div class="row"><div><label>MRP</label><input data-f="mrp" data-i="' + i + '" type="number" step="0.01" value="' + esc(o.mrp) + '"></div><div><label>PTR</label><input data-f="ptr" data-i="' + i + '" type="number" step="0.01" value="' + esc(o.ptr) + '"></div>' +
-      '<div><label>Scheme</label><select data-f="scheme" data-i="' + i + '">' + [['none', 'None'], ['fq', 'Buy X get 1'], ['lp', '% off'], ['act', 'Activity']].map(function (s) { return '<option value="' + s[0] + '"' + (o.scheme === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div><label>' + (o.scheme === 'act' ? 'Activity' : 'Scheme value') + '</label><input data-f="' + (o.scheme === 'act' ? 'activity' : 'scheme_value') + '" data-i="' + i + '" value="' + esc(o.scheme === 'act' ? o.activity : o.scheme_value) + '"' + (o.scheme === 'none' ? ' disabled' : '') + '></div></div>' +
+      '<div><label>Scheme</label><select data-f="scheme" data-i="' + i + '">' + [['none', 'None'], ['fq', 'Free quantity'], ['lp', '% off'], ['act', 'Activity']].map(function (s) { return '<option value="' + s[0] + '"' + (o.scheme === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>' + (o.scheme === 'act' ? 'Activity' : o.scheme === 'fq' ? 'Paid qty' : 'Scheme value') + '</label><input data-f="' + (o.scheme === 'act' ? 'activity' : 'scheme_value') + '" data-i="' + i + '" value="' + esc(o.scheme === 'act' ? o.activity : o.scheme_value) + '"' + (o.scheme === 'none' ? ' disabled' : '') + '></div>' +
+      (o.scheme === 'fq' ? '<div><label>Free qty</label><input data-f="scheme_free" data-i="' + i + '" type="number" min="1" placeholder="1" value="' + esc(o.scheme_free || '') + '"></div>' : '') + '</div>' +
       '<div class="row"><div><label>Min order</label><input data-f="min_qty" data-i="' + i + '" value="' + esc(o.min_qty) + '"></div><div><label>Valid till</label><input data-f="valid_till" data-i="' + i + '" type="date" value="' + esc(o.valid_till) + '"></div><div><label>Notes</label><input data-f="notes" data-i="' + i + '" value="' + esc(o.notes) + '"></div></div>' +
       '<div class="calc" id="calc' + i + '">' + calcText(L) + '</div></div>';
   });
@@ -622,7 +623,7 @@ document.addEventListener('input', function (e) {
   if (/^s_SLOT|^s_SLOTS/.test(el.id)) slotPreview();
   var E = S.editing; if (!E || !el.closest('#modal')) return;
   var i = Number(el.getAttribute('data-i'));
-  if (el.hasAttribute('data-f')) { E.offers[i][el.getAttribute('data-f')] = el.value; var o = E.offers[i], c = $('calc' + i); if (c) c.innerHTML = calcText(landed(o.mrp, o.ptr, o.scheme, o.scheme_value)); }
+  if (el.hasAttribute('data-f')) { E.offers[i][el.getAttribute('data-f')] = el.value; var o = E.offers[i], c = $('calc' + i); if (c) c.innerHTML = calcText(landed(o.mrp, o.ptr, o.scheme, o.scheme_value, o.scheme_free)); }
   else if (el.hasAttribute('data-b')) E.benefits[i][el.getAttribute('data-b')] = el.value;
 });
 document.addEventListener('change', function (e) {

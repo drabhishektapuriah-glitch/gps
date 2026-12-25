@@ -127,12 +127,12 @@ function cid() { return Date.now().toString(36) + Math.random().toString(36).sli
 function t12(t) { var m = String(t || '').split(':'); var h = +m[0]; if (isNaN(h)) return t || ''; return (h % 12 || 12) + ':' + m[1] + ' ' + (h < 12 ? 'AM' : 'PM'); }
 function configured() { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API_URL); }
 function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
-function landed(mrp, ptr, sch, sv) {
-  mrp = num(mrp); ptr = num(ptr); sv = num(sv);
+function landed(mrp, ptr, sch, sv, sf) {
+  mrp = num(mrp); ptr = num(ptr); sv = num(sv); sf = num(sf) || 1;
   if (!mrp && !ptr) return null;
   var base = ptr || mrp * 0.85;
   if (sch === 'lp' && sv > 0) base = base * (1 - Math.min(sv, 100) / 100);
-  if (sch === 'fq' && sv > 0) base = base * (sv / (sv + 1));
+  if (sch === 'fq' && sv > 0) base = base * (sv / (sv + sf));
   return { landed: Math.round(base * 100) / 100, ben: mrp ? Math.round((mrp - base) / mrp * 1000) / 10 : null };
 }
 function api(action, data) {
@@ -205,7 +205,11 @@ function signInView() {
       '<div class="btns"><button class="btn ghost sm" data-act="back">Change number</button></div>' +
       '<div class="sub" style="margin-top:10px">Forgot your PIN? Please call the hospital and ask them to reset it.</div>';
   } else if (S.step === 'set_pin') {
-    h += '<div class="banner ok">We found your number in our MR list. Choose your own 4-digit PIN. Only you will know it, and you use it each time you sign in.</div>' +
+    var pf = S.profile || {};
+    h += '<div class="banner ok">We found your number in our MR list. Check your name and company below, correct them if needed, then choose your own 4-digit PIN. Only you will know it.</div>' +
+      '<label>Full name *</label><input id="pf_name" value="' + esc(pf.name || '') + '" autocomplete="name">' +
+      '<label>Company *</label><input id="pf_company" value="' + esc(pf.company || '') + '">' +
+      '<label>Division</label><input id="pf_division" value="' + esc(pf.division || '') + '">' +
       '<label>Your PIN</label><input id="pin" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">' +
       '<label>Type it again</label><input id="pin2" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">' +
       '<div class="btns"><button class="btn" data-act="start">Save PIN and continue</button></div>' +
@@ -337,7 +341,7 @@ function confirmBook(btn, asRequest) {
 }
 
 /* ===== Prices, schemes, benefits ===== */
-function blankOffer() { return { brand: '', generic: '', pack: '', grp: '', mrp: '', ptr: '', scheme: 'none', scheme_value: '', activity: '', min_qty: '', valid_till: '', notes: '' }; }
+function blankOffer() { return { brand: '', generic: '', pack: '', grp: '', mrp: '', ptr: '', scheme: 'none', scheme_value: '', scheme_free: '', activity: '', min_qty: '', valid_till: '', notes: '' }; }
 function offerEditor(id) {
   var b = S.home.bookings.filter(function (x) { return x.booking_id === id; })[0]; if (!b) return;
   S.editing = { id: id, offers: b.offers.length ? b.offers.map(function (o) { return Object.assign({}, o); }) : [blankOffer()], benefits: b.benefits.map(function (x) { return Object.assign({}, x); }) };
@@ -346,16 +350,21 @@ function offerEditor(id) {
 function drawEditor() {
   var E = S.editing, b = S.home.bookings.filter(function (x) { return x.booking_id === E.id; })[0], prods = S.home.products;
   var h = '<h2>Prices &amp; schemes</h2><div class="sub">For your visit on ' + esc(b.label) + ' at ' + t12(b.time) + '. You can change this until the visit.</div>';
+  var last = lastVisitWithOffers(E.id);
+  if (last) h += '<div class="btns"><button class="btn sec sm" data-act="copyLast">Copy products from your ' + esc(last.label) + ' visit (' + last.offers.length + ')</button></div><div class="sub">They are added below for you to check and edit. Nothing is saved until you press Save.</div>';
   E.offers.forEach(function (o, i) {
-    var L = landed(o.mrp, o.ptr, o.scheme, o.scheme_value);
+    var L = landed(o.mrp, o.ptr, o.scheme, o.scheme_value, o.scheme_free);
     h += '<div class="prow" data-i="' + i + '"><div class="ph"><span>Product ' + (i + 1) + '</span>' + (E.offers.length > 1 ? '<button class="x" data-act="rmOffer" data-i="' + i + '" aria-label="Remove">×</button>' : '') + '</div>';
     if (prods.length) h += '<label>Pick from your products in our list</label><select data-act="pick" data-i="' + i + '"><option value="">Pick, or type a new one below</option>' +
       prods.map(function (p, j) { return '<option value="' + j + '"' + (p.brand === o.brand ? ' selected' : '') + '>' + esc(p.brand) + (p.pack ? ' (' + esc(p.pack) + ')' : '') + '</option>'; }).join('') + '</select>';
     h += '<label>Brand name *</label><input data-f="brand" data-i="' + i + '" value="' + esc(o.brand) + '" placeholder="e.g. EEMA HP 10000">' +
       '<div class="row"><div><label>Composition</label><input data-f="generic" data-i="' + i + '" value="' + esc(o.generic) + '" placeholder="e.g. HCG"></div><div><label>Pack</label><input data-f="pack" data-i="' + i + '" value="' + esc(o.pack) + '" placeholder="e.g. 10 tabs"></div></div>' +
       '<div class="row"><div><label>MRP (₹)</label><input data-f="mrp" data-i="' + i + '" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(o.mrp) + '"></div><div><label>PTR / landing (₹)</label><input data-f="ptr" data-i="' + i + '" type="number" inputmode="decimal" step="0.01" min="0" value="' + esc(o.ptr) + '"></div></div>' +
-      '<label>Scheme</label><select data-f="scheme" data-i="' + i + '">' + [['none', 'No scheme'], ['fq', 'Free quantity (buy X, get 1 free)'], ['lp', '% off the landing price'], ['act', 'Hospital activity on purchase (CME, event)']].map(function (s) { return '<option value="' + s[0] + '"' + (o.scheme === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>';
-    if (o.scheme === 'fq' || o.scheme === 'lp') h += '<label>' + (o.scheme === 'fq' ? 'Buy how many to get 1 free?' : 'Reduction (%)') + '</label><input data-f="scheme_value" data-i="' + i + '" type="number" inputmode="decimal" min="0" value="' + esc(o.scheme_value) + '">';
+      '<label>Scheme</label><select data-f="scheme" data-i="' + i + '">' + [['none', 'No scheme'], ['fq', 'Free quantity (for example 10 + 2 free)'], ['lp', '% off the landing price'], ['act', 'Hospital activity on purchase (CME, event)']].map(function (s) { return '<option value="' + s[0] + '"' + (o.scheme === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>';
+    if (o.scheme === 'fq') h += '<div class="row"><div><label>Paid quantity</label><input data-f="scheme_value" data-i="' + i + '" type="number" inputmode="numeric" min="1" placeholder="e.g. 10" value="' + esc(o.scheme_value) + '"></div>' +
+      '<div><label>Free quantity</label><input data-f="scheme_free" data-i="' + i + '" type="number" inputmode="numeric" min="1" placeholder="e.g. 2" value="' + esc(o.scheme_free || '') + '"></div></div>' +
+      '<div class="sub" id="fqt' + i + '">' + fqText(o) + '</div>';
+    if (o.scheme === 'lp') h += '<label>Reduction (%)</label><input data-f="scheme_value" data-i="' + i + '" type="number" inputmode="decimal" min="0" value="' + esc(o.scheme_value) + '">';
     if (o.scheme === 'act') h += '<label>Activity details</label><input data-f="activity" data-i="' + i + '" value="' + esc(o.activity) + '" placeholder="CME, event, trip…">';
     h += '<div class="row"><div><label>Minimum order</label><input data-f="min_qty" data-i="' + i + '" value="' + esc(o.min_qty) + '" placeholder="e.g. 100 strips"></div><div><label>Offer valid till</label><input data-f="valid_till" data-i="' + i + '" type="date" value="' + esc(o.valid_till) + '"></div></div>' +
       '<label>Notes</label><input data-f="notes" data-i="' + i + '" value="' + esc(o.notes) + '" placeholder="Stockist, availability, conditions">' +
@@ -378,6 +387,25 @@ function drawEditor() {
   $('modalBody').parentNode.scrollTop = top;
   if (keep && keep[0]) { var el = document.querySelector('[data-f="' + keep[0] + '"][data-i="' + keep[1] + '"],[data-b="' + keep[0] + '"][data-i="' + keep[1] + '"]'); if (el) el.focus(); }
 }
+function fqText(o) { var p = num(o.scheme_value), f = num(o.scheme_free) || 1; return p ? 'Pay for ' + p + ', get ' + (p + f) + ' (' + p + ' + ' + f + ' free).' + (num(o.scheme_free) ? '' : ' Free quantity is taken as 1 until you enter it.') : 'Enter how many are paid and how many come free.'; }
+function lastVisitWithOffers(id) {
+  var cur = S.home.bookings.filter(function (x) { return x.booking_id === id; })[0];
+  return S.home.bookings.filter(function (x) { return x.booking_id !== id && x.offers && x.offers.length && (!cur || (x.date + x.time) < (cur.date + cur.time)); })
+    .sort(function (a, b) { return (b.date + b.time).localeCompare(a.date + a.time); })[0] || null;
+}
+function copyLast() {
+  var E = S.editing, last = lastVisitWithOffers(E.id); if (!last) return;
+  var have = {}; E.offers.forEach(function (o) { if (String(o.brand).trim()) have[String(o.brand).trim().toLowerCase()] = 1; });
+  E.offers = E.offers.filter(function (o) { return String(o.brand).trim(); });
+  var n = 0;
+  last.offers.forEach(function (o) {
+    if (have[String(o.brand).trim().toLowerCase()]) return;
+    var c = blankOffer(); ['brand', 'generic', 'pack', 'grp', 'mrp', 'ptr', 'scheme', 'scheme_value', 'scheme_free', 'activity', 'min_qty', 'notes'].forEach(function (k) { if (o[k] !== undefined && o[k] !== null) c[k] = String(o[k]); });
+    E.offers.push(c); n++;
+  });
+  if (!E.offers.length) E.offers.push(blankOffer());
+  drawEditor(); toast(n ? n + ' product' + (n === 1 ? '' : 's') + ' copied. Check the prices, then Save.' : 'Those products are already in this list.');
+}
 function calcText(L) {
   if (!L) return 'Enter MRP and PTR to see the landed price.';
   return 'Landed price <b>₹' + L.landed.toFixed(2) + '</b>' + (L.ben !== null ? ' · Benefit to hospital <b>' + L.ben + '%</b>' : '');
@@ -388,7 +416,8 @@ function onEditorInput(el) {
   if (el.hasAttribute('data-f')) {
     var f = el.getAttribute('data-f'); E.offers[i][f] = el.value;
     if (f === 'scheme') { drawEditor(); return; }
-    var o = E.offers[i], L = landed(o.mrp, o.ptr, o.scheme, o.scheme_value), c = $('calc' + i);
+    var ft = $('fqt' + i); if (ft) ft.textContent = fqText(E.offers[i]);
+    var o = E.offers[i], L = landed(o.mrp, o.ptr, o.scheme, o.scheme_value, o.scheme_free), c = $('calc' + i);
     if (c) { c.innerHTML = calcText(L); c.className = 'calc' + (L && L.ben !== null && L.ben < 20 ? ' low' : ''); }
   } else if (el.hasAttribute('data-b')) E.benefits[i][el.getAttribute('data-b')] = el.value;
 }
@@ -399,6 +428,7 @@ function saveOffer(btn) {
     var o = offers[i];
     if (num(o.mrp) && num(o.ptr) && num(o.ptr) > num(o.mrp)) { toast(o.brand + ': the PTR is higher than the MRP. Please check.', true); return; }
     if ((o.scheme === 'fq' || o.scheme === 'lp') && !num(o.scheme_value)) { toast(o.brand + ': enter the scheme value, or pick No scheme.', true); return; }
+    if (o.scheme === 'fq' && num(o.scheme_free) > num(o.scheme_value) * 2) { toast(o.brand + ': ' + num(o.scheme_free) + ' free on ' + num(o.scheme_value) + ' paid does not look right. Please check.', true); return; }
   }
   var bad = E.benefits.filter(function (x) { return !String(x.description || '').trim(); })[0];
   if (bad) { toast('Describe each benefit, or remove the empty one.', true); return; }
@@ -433,6 +463,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'sendRequest') confirmBook(el, true);
   else if (a === 'offer') { closeModal(); offerEditor(id); }
   else if (a === 'addOffer') { S.editing.offers.push(blankOffer()); drawEditor(); }
+  else if (a === 'copyLast') copyLast();
   else if (a === 'rmOffer') { S.editing.offers.splice(Number(el.getAttribute('data-i')), 1); drawEditor(); }
   else if (a === 'addBen') { S.editing.benefits.push({ type: 'CME', description: '', condition: '', value_rs: '' }); drawEditor(); }
   else if (a === 'rmBen') { S.editing.benefits.splice(Number(el.getAttribute('data-i')), 1); drawEditor(); }
@@ -463,7 +494,7 @@ function check(btn) {
   var p = digits($('ph').value);
   if (p.length !== 10) { toast('Please enter your 10-digit mobile number.', true); return; }
   S.phone = p; busy(btn, true);
-  api('mrCheck', { phone: p }).then(function (r) { S.step = r.state; render(); }).catch(function (e) { busy(btn, false); fail(e); });
+  api('mrCheck', { phone: p }).then(function (r) { S.step = r.state; S.profile = r.profile || null; render(); }).catch(function (e) { busy(btn, false); fail(e); });
 }
 function login(btn) {
   var pin = $('pin').value.trim(); if (!/^\d{4,6}$/.test(pin)) { toast('Enter your PIN.', true); return; }
@@ -476,6 +507,7 @@ function start(btn) {
   if (pin !== pin2) { toast('The two PINs do not match.', true); return; }
   var data = { phone: S.phone, pin: pin };
   if (S.step === 'new') { data.profile = readProfile(); if (data.profile.name.trim().length < 3 || data.profile.company.trim().length < 2) { toast('Please enter your name and company.', true); return; } }
+  else if ($('pf_name')) { data.profile = { name: $('pf_name').value, company: $('pf_company').value, division: $('pf_division').value }; if (data.profile.name.trim().length < 3 || data.profile.company.trim().length < 2) { toast('Please enter your name and company.', true); return; } }
   busy(btn, true);
   api('mrStart', data).then(function (r) { gotSession(r); if (r.isNew) toast('Welcome! You can book now.'); }).catch(function (e) { busy(btn, false); fail(e); });
 }
