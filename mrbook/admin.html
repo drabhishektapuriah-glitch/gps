@@ -196,6 +196,16 @@ function api(action, data) {
 }
 function plain(m) { return !m || /null|undefined|is not an object|is not a function|properties of|Unexpected token|JSON/i.test(m) ? 'Something went wrong. Please tap Refresh and try again.' : m; }
 function fail(e) { toast(plain(e && e.message), true); }
+function saveGrp(id, g, force) {
+  api('setGroup', { offer_id: id, grp: g, force: force }).then(function (r) {
+    if (r && r.ask) {
+      if (confirm('"' + g.toUpperCase() + '" looks like the group "' + r.ask + '" in PharmaCom.\n\nOK: use "' + r.ask + '"\nCancel: keep "' + g.toUpperCase() + '" as a new group')) return saveGrp(id, r.ask, false);
+      return saveGrp(id, g, true);
+    }
+    toast(r && r.isNew ? 'Saved as a new group: ' + r.grp : 'Saved in group ' + (r && r.grp || g));
+    S.R = null; render();
+  }).catch(fail);
+}
 window.addEventListener('error', function (e) { toast(plain(e && e.message), true); });
 window.addEventListener('unhandledrejection', function (e) { toast(plain(e && e.reason && e.reason.message), true); });
 function busy(btn, on, label) { if (!btn) return; if (on) { btn._t = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || 'Saving…'; } else { btn.disabled = false; if (btn._t) btn.innerHTML = btn._t; } }
@@ -344,6 +354,11 @@ function openBooking(id) {
   }).join('') + '</table></div>' : '<div class="sub">None entered yet.</div>');
   h += '<h3>Benefits assured</h3>' + (bens.length ? bens.map(benLine).join('') : '<div class="sub">None yet.</div>');
   h += '<h3>Your pharmacy</h3><div id="phx" class="sub">Checking what you stock from ' + esc(b.company) + '…</div>';
+  var step = b.status === 'Booked' && !due ? 'Before the visit: tap a brand to see other companies\' prices, and check what you stock below.'
+    : b.status === 'Booked' ? 'During the visit: correct prices or benefits with Edit, then press Mark visited.'
+    : b.status === 'Visited' && b.pharmacom_sub_id ? 'After the visit: open PharmaCom\'s approval queue, set each decision and status, and press Save Visit.'
+    : b.status === 'Visited' ? (S.D.config.SEND_TO_PHARMACOM === 'YES' ? 'After the visit: send it to the PharmaCom queue, then Save Visit there.' : 'After the visit: log it in PharmaCom (Log Visit), since sending to PharmaCom is off.') : '';
+  if (step) h += '<div class="sub" id="bk-step" style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(37,99,235,.08)">' + esc(step) + '</div>';
   var a = '';
   if (b.status === 'Requested' && S.D.me.role === 'admin') a += '<button class="btn sm green" data-act="approve" data-id="' + esc(id) + '">Approve extra visit</button><button class="btn sm red" data-act="decline" data-id="' + esc(id) + '">Decline</button>';
   if (b.status !== 'Cancelled by MR' && b.status !== 'Cancelled by hospital' && b.status !== 'Declined') a += '<button class="btn sm sec" data-act="editOffer" data-id="' + esc(id) + '">Edit prices &amp; benefits</button>';
@@ -668,7 +683,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'todoTab') { S.todoTab = el.getAttribute('data-v'); render(); }
   else if (a === 'csv') csv();
   else if (a === 'print') window.print();
-  else if (a === 'setGrp') { var g = prompt('Drug group for this product (for example DUPHASTONE):'); if (g) api('setGroup', { offer_id: id, grp: g }).then(function () { S.R = null; render(); }).catch(fail); }
+  else if (a === 'setGrp') { var g = prompt('Drug group for this product (for example DUPHASTONE):'); if (g) saveGrp(id, g, false); }
   else if (a === 'copy') { var l = $('lnk'); l.select(); try { navigator.clipboard.writeText(l.value).then(function () { toast('Link copied'); }, function () { document.execCommand('copy'); toast('Link copied'); }); } catch (x) { document.execCommand('copy'); toast('Link copied'); } }
   else if (a === 'dlqr') { var u = qrDataURL(); if (!u) return; var d = document.createElement('a'); d.href = u; d.download = 'MR_booking_QR.png'; d.click(); }
   else if (a === 'poster') poster();
