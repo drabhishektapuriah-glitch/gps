@@ -206,10 +206,11 @@ function signInView() {
       '<div class="sub" style="margin-top:10px">Forgot your PIN? Please call the hospital and ask them to reset it.</div>';
   } else if (S.step === 'set_pin') {
     var pf = S.profile || {};
-    h += '<div class="banner ok">We found your number in our MR list. Check your name and company below, correct them if needed, then choose your own 4-digit PIN. Only you will know it.</div>' +
+    h += (S.profile ? '<div class="banner ok">We found your number in our MR list. Check your name and company below, correct them if needed, then choose your own 4-digit PIN. Only you will know it.</div>' +
       '<label>Full name *</label><input id="pf_name" value="' + esc(pf.name || '') + '" autocomplete="name">' +
       '<label>Company *</label><input id="pf_company" value="' + esc(pf.company || '') + '">' +
-      '<label>Division</label><input id="pf_division" value="' + esc(pf.division || '') + '">' +
+      '<label>Division</label><input id="pf_division" value="' + esc(pf.division || '') + '">'
+      : '<div class="banner ok">We found your number in our MR list. Choose your own 4-digit PIN. Only you will know it, and you use it each time you sign in.</div>') +
       '<label>Your PIN</label><input id="pin" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">' +
       '<label>Type it again</label><input id="pin2" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">' +
       '<div class="btns"><button class="btn" data-act="start">Save PIN and continue</button></div>' +
