@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6e75">
+<meta name="robots" content="noindex">
+<title>HRP Tracker · Care &amp; Cure</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--teal:#0b6e75;--teal2:#095a60;--tl:#e3f3f3;--ink:#10252b;--mute:#5a7078;--line:#dbe6e8;--bg:#f4f8f8;--card:#fff;
+--rose:#d32f50;--rosebg:#fde7ec;--amber:#b86e00;--amberbg:#fff1d6;--green:#1c8a5a;--greenbg:#e2f5ea;--violet:#6a4fc2;--violetbg:#efeaff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;padding:9px 10px;border:1px solid #c9d8db;border-radius:9px;background:#fff}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+header{position:sticky;top:0;z-index:20;background:var(--teal);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 0}
+.hrow{display:flex;align-items:center;gap:8px;min-height:34px}
+.hrow h1{font-size:17px;margin:0;flex:1}
+.who{font-size:12px;opacity:.85}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:6px}
+nav button{flex:none;background:none;border:0;color:#d6eeee;padding:9px 12px;border-bottom:3px solid transparent;font-weight:600;cursor:pointer}
+nav button.on{color:#fff;border-color:#fff}
+main{max-width:1100px;margin:0 auto;padding:12px 12px 90px}
+.pill{border:0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.pill.ok{background:rgba(255,255,255,.18);color:#fff}
+.pill.bad{background:#c3203f;color:#fff}
+.pill.busy{background:#f2c14e;color:#3a2a00}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-bottom:12px}
+.tile{background:var(--card);border-radius:12px;padding:9px 11px;border:1px solid var(--line);cursor:pointer;text-align:left}
+.tile b{display:block;font-size:24px;line-height:1.1}
+.tile span{font-size:12px;color:var(--mute)}
+.tile.red b{color:var(--rose)}.tile.amb b{color:var(--amber)}
+h2{font-size:16px;margin:18px 2px 8px;display:flex;align-items:center;gap:8px}
+h2 small{font-weight:400;color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.pt{cursor:pointer}
+.pt .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pt .nm{font-weight:700}
+.pt .hr{font-size:12px;color:var(--mute)}
+.pt .m{font-size:13px;color:var(--mute);margin-top:2px}
+.ov{color:var(--rose);font-weight:700}.td{color:var(--amber);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.c{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef3f4}
+.c.high{background:var(--rosebg);color:#9b1c38}.c.moderate{background:var(--amberbg);color:#7a4a00}.c.special{background:var(--violetbg);color:#4a3496}
+.c.rx{background:var(--tl);color:#0a5157}.c.rec{background:#eceff1;color:#455a64}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btn{border:0;border-radius:9px;padding:9px 14px;min-height:40px;font-weight:700;cursor:pointer;background:var(--teal);color:#fff}
+.btn.sm{padding:6px 10px;min-height:34px;font-size:13px}
+.btn.alt{background:#e6eef0;color:var(--ink)}
+.btn.red{background:var(--rose)}
+.btn.ghost{background:none;color:var(--teal);padding-inline:6px}
+.btn[disabled]{opacity:.5}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pick{display:flex;flex-wrap:wrap;gap:5px}
+.pick button{border:1px solid #c9d8db;background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;min-height:34px}
+.pick button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.pick button.high.on{background:#b3203f;border-color:#b3203f}.pick button.moderate.on{background:#a86200;border-color:#a86200}.pick button.special.on{background:#5a40b0;border-color:#5a40b0}
+.grp{font-size:12px;color:var(--mute);margin:8px 0 4px}
+.empty{color:var(--mute);font-size:14px;padding:6px 2px}
+.search{display:flex;gap:6px;margin-bottom:8px}
+.filters{display:flex;gap:5px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.filters button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#ov{position:fixed;inset:0;background:rgba(10,30,35,.45);z-index:50;display:none;align-items:flex-end;justify-content:center}
+#ov.open{display:flex}
+#sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+@media(min-width:700px){#ov{align-items:center}#sheet{border-radius:16px}}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sh h3{margin:0;font-size:17px;flex:1}
+.x{border:0;background:#eef3f4;border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer}
+.tl{border-left:3px solid var(--line);margin:8px 0 0 4px;padding-left:10px}
+.tl .it{margin-bottom:10px}
+.tl .d{font-size:12px;color:var(--mute)}
+.box{background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:8px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:80;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#toast div{pointer-events:auto;max-width:560px;width:100%;border-radius:12px;padding:11px 14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2);background:#1f3b41;color:#fff}
+#toast div.err{background:#c3203f}
+#toast div.ok{background:var(--green)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dh{font-size:12px;color:var(--mute);text-align:center}
+.cal button{background:#fff;border:1px solid var(--line);border-radius:8px;min-height:52px;padding:4px;text-align:left;cursor:pointer;font-size:13px}
+.cal button.out{opacity:.35}.cal button.today{border-color:var(--teal);border-width:2px}
+.cal button b{display:block;margin-top:2px;font-size:13px;color:var(--teal)}
+.cal button.past b{color:var(--rose)}
+.calh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.calh h2{margin:0;flex:1}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.kpi div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--mute)}
+.bar{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--teal)}
+.bar .tr{background:#e7eef0;border-radius:6px;overflow:hidden}
+.login{max-width:380px;margin:8vh auto 0;background:#fff;border-radius:16px;padding:20px;border:1px solid var(--line)}
+.login h2{margin:0 0 4px;font-size:20px}
+.note{font-size:13px;color:var(--mute)}
+.warn{background:var(--amberbg);color:#5b3a00;border-radius:10px;padding:8px 10px;font-size:14px}
+.err{color:var(--rose)}
+.ro{opacity:.75}
+.tx{display:flex;align-items:center;gap:6px;background:var(--tl);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px}
+.tx button{border:0;background:#fff;border-radius:999px;width:26px;height:26px;cursor:pointer}
+.txl{display:flex;flex-wrap:wrap;gap:5px}
+.sub{font-size:12px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header id="hdr" hidden>
+ <div class="hrow"><h1>HRP Tracker</h1><button class="pill ok" id="sync" type="button">✓ Saved</button><span class="who" id="who"></span></div>
+ <nav id="nav"></nav>
+</header>
+<main id="main"><p class="empty">Opening…</p></main>
+<div id="ov"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" aria-live="polite"></div>
+<script>
+/* HRP carry-over: turns the two old backups into records for the new tracker.
+   Runs in the page (admin > Carry-over). Pure functions, no network. */
+var HRPImport = (function () {
+  'use strict';
+  var RISKS = [
+    ['gdm', 'GDM', 'high'], ['preexDM', 'Pre-existing diabetes', 'high'], ['ghtn', 'Gestational hypertension', 'high'],
+    ['preeclampsia', 'Pre-eclampsia', 'high'], ['eclampsia', 'Eclampsia', 'high'], ['chronichtn', 'Chronic hypertension', 'high'],
+    ['multiples', 'Twins or more', 'high'], ['placentaprevia', 'Placenta previa', 'high'], ['abruption', 'Abruption', 'high'],
+    ['iugr', 'IUGR / FGR', 'high'], ['doppler', 'Abnormal Doppler', 'high'], ['heartdisease', 'Heart disease', 'high'],
+    ['renal', 'Renal disease', 'high'], ['prevpph', 'Previous PPH', 'high'], ['oligo', 'Oligohydramnios', 'high'],
+    ['cholestasis', 'ICP (cholestasis)', 'high'], ['epilepsy', 'Epilepsy', 'high'],
+    ['hypothyroid', 'Hypothyroid', 'moderate'], ['hyperthyroid', 'Hyperthyroid', 'moderate'], ['pcos', 'PCOS', 'moderate'],
+    ['prevcs', 'Previous LSCS', 'moderate'], ['prevpreterm', 'Previous preterm birth', 'moderate'], ['boh', 'BOH', 'moderate'],
+    ['anaemia', 'Anaemia (Hb < 10)', 'moderate'], ['elderly', 'Age 35 or more', 'moderate'], ['teenage', 'Under 18', 'moderate'],
+    ['obesity', 'Obesity (BMI 30+)', 'moderate'], ['polyhydramnios', 'Polyhydramnios', 'moderate'], ['malpresentation', 'Malpresentation', 'moderate'],
+    ['ivf', 'IVF / ART', 'special'], ['thrombophilia', 'Thrombophilia', 'special'], ['lupus', 'Autoimmune / lupus', 'special'],
+    ['cervicalincomp', 'Cervical incompetence', 'special'], ['rh', 'Rh negative / isoimmunised', 'special'], ['apla', 'APLA', 'special'],
+    ['congenital', 'Congenital anomaly (baby)', 'special'], ['reduction', 'Fetal reduction', 'special']
+  ].map(function (r) { return { id: r[0], label: r[1], cat: r[2] }; });
+
+  // Old labels (both apps, lower case) -> new risk id. Special values: '@tx:...' moves to treatment, '@note:...' to the note.
+  var LABEL_MAP = {
+    'gestational diabetes (gdm)': 'gdm', 'pre-existing diabetes': 'preexDM', 'gestational hypertension': 'ghtn', 'pih': 'ghtn',
+    'pre-eclampsia': 'preeclampsia', 'eclampsia': 'eclampsia', 'chronic hypertension': 'chronichtn', 'hypothyroidism': 'hypothyroid',
+    'hypothyroid': 'hypothyroid', 'hyperthyroidism / graves': 'hyperthyroid', 'pcos': 'pcos', 'previous caesarean': 'prevcs',
+    'multiple pregnancy (twins+)': 'multiples', 'previous preterm birth': 'prevpreterm', 'placenta previa': 'placentaprevia',
+    'placental abruption': 'abruption', 'iugr / fgr': 'iugr', 'bad obstetric history (boh)': 'boh', 'anaemia (hb < 10)': 'anaemia',
+    'heart disease': 'heartdisease', 'thrombophilia': 'thrombophilia', 'renal disease': 'renal', 'autoimmune / lupus': 'lupus',
+    'ivf / art conception': 'ivf', 'elderly primigravida ≥35': 'elderly', 'teenage pregnancy <18': 'teenage', 'obesity (bmi ≥30)': 'obesity',
+    'previous pph': 'prevpph', 'cervical incompetence': 'cervicalincomp', 'oligohydramnios': 'oligo', 'polyhydramnios': 'polyhydramnios',
+    'rh incompatibility': 'rh', 'malpresentation': 'malpresentation', 'intrahepatic cholestasis (icp)': 'cholestasis',
+    'antiphospholipid syndrome (apla)': 'apla', 'congenital defect': 'congenital', 'congenital defects': 'congenital',
+    'epilepsy': 'epilepsy', 'reduction': 'reduction', 'doppler changes': 'doppler',
+    'lonopin': '@tx:Enoxaparin (Lonopin)', 'amniocentesis': '@note:Amniocentesis'
+  };
+  var RISK_IDS = {}; RISKS.forEach(function (r) { RISK_IDS[r.id] = 1; });
+
+  var MEDS = [
+    ['Labetalol', /labetalol/i, 'mg', ['100 mg', '200 mg']],
+    ['Metformin', /metformin/i, 'mg', ['250 mg', '500 mg', '1000 mg']],
+    ['Hydroxyprogesterone', /hydroxy\s*-?\s*progesterone|17\s*ohp/i, 'mg', ['250 mg', '500 mg']],
+    ['Ursodeoxycholic acid', /urso|udca/i, 'mg', ['300 mg']],
+    ['L-arginine', /arginine/i, 'g', ['3 g']],
+    ['Insulin', /insulin/i, '', ['per sugar']],
+    ['Levothyroxine', /levothyrox|thyronorm|eltroxin/i, 'mcg', ['25 mcg', '50 mcg', '75 mcg', '100 mcg']],
+    ['Enoxaparin', /enoxaparin|clexane|lonopin/i, 'mg', ['40 mg', '60 mg']],
+    ['Nifedipine', /nifedipine/i, 'mg', ['10 mg', '20 mg', '30 mg SR']],
+    ['Aspirin', /aspirin|ecosprin/i, 'mg', ['75 mg', '150 mg']],
+    ['Methyldopa', /methyldopa/i, 'mg', ['250 mg']],
+    ['Progesterone', /^progesterone|micronised progesterone/i, 'mg', ['200 mg', '400 mg']],
+    ['Levetiracetam', /levet[ir]|levera/i, 'mg', ['250 mg', '500 mg']],
+    ['Ferrous sulphate', /ferrous/i, 'mg', ['200 mg']],
+    ['Iron sucrose IV', /iron sucrose/i, 'mg', ['100 mg', '200 mg']],
+    ['Folic acid', /folic/i, 'mg', ['5 mg']],
+    ['Calcium + vitamin D3', /calcium/i, '', ['1 tab']],
+    ['Betamethasone', /betamethasone/i, 'mg', ['12 mg']],
+    ['Hydroxychloroquine', /hydroxychloroquine|hcq/i, 'mg', ['200 mg']],
+    ['Anti-D', /anti-?\s*d/i, 'mcg', ['300 mcg']],
+    ['Carbimazole', /carbimazole/i, 'mg', ['5 mg', '10 mg']],
+    ['Diet and lifestyle only', /diet/i, '', []]
+  ];
+  var FREQS = ['OD', 'BD', 'TDS', 'QID', 'HS', 'Weekly', 'SOS'];
+
+  function medName(s) { for (var i = 0; i < MEDS.length; i++) if (MEDS[i][1].test(s)) return MEDS[i]; return null; }
+  function title(s) { s = String(s || '').trim().toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  /** "LABETALOL 200 MG TDS", or {drug,dose,freq} -> "Labetalol 200 mg TDS". */
+  function normTx(x) {
+    if (x && typeof x === 'object') {
+      // old tracker: drug name may carry a strength ("NIFEDIPINE 10MG") but the dose box holds what was given
+      var drug = String(x.drug || '').replace(/\b\d+(\.\d+)?\s*(mg|mcg|gm|g)\b/ig, ' ').replace(/\s+/g, ' ').trim();
+      var dose = String(x.dose || '').replace(/\(.*?\)/g, ' ').trim();
+      if (!dose) { var dm = String(x.drug || '').match(/\d+(\.\d+)?\s*(mg|mcg|gm|g)\b/i); if (dm) dose = dm[0]; }
+      x = [drug, dose, x.freq].filter(Boolean).join(' ');
+    }
+    var raw = String(x || '');
+    raw = String(raw || '').replace(/\s+/g, ' ').trim(); if (!raw) return '';
+    var m = medName(raw), name = m ? m[0] : title(raw.replace(/\b(\d+(\.\d+)?)\s*(mg|mcg|gm|g|iu)?\b.*$/i, '').trim() || raw);
+    var rest = m ? raw.replace(m[1], ' ') : raw.slice(name.length);
+    var st = '', freq = '';
+    var u = rest.match(/(\d+(?:\.\d+)?)\s*(mg|mcg|gm|g|iu|units?)\b/i);
+    if (u) st = u[1] + ' ' + u[2].toLowerCase().replace(/^gm$/, 'g');
+    else { var n = rest.match(/\b(\d+(?:\.\d+)?)\b/); if (n && m && m[2] && Number(n[1]) > 1) st = n[1] + ' ' + m[2]; }
+    if (/\bsr\b/i.test(raw) && st) st += ' SR';
+    var f = rest.match(/\b(OD|BD|TDS|QID|HS|weekly|SOS|stat)\b/i);
+    if (f) freq = f[1].toUpperCase() === 'WEEKLY' ? 'Weekly' : f[1].toUpperCase();
+    if (/per glucose|per sugar/i.test(raw)) st = 'per sugar';
+    return [name, st, freq].filter(Boolean).join(' ');
+  }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(s, n) { var d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); }
+  function edd(lmp) { return lmp ? addDays(lmp, 280) : ''; }
+  function ga(lmp, on) {
+    if (!lmp || !on) return '';
+    var days = Math.round((new Date(on + 'T00:00:00') - new Date(lmp + 'T00:00:00')) / 864e5);
+    return days < 0 || days > 320 ? '' : Math.floor(days / 7) + 'w' + (days % 7) + 'd';
+  }
+  function cleanDate(v) {
+    if (!v) return ''; var s = String(v).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    var d = new Date(s); return isNaN(d) ? '' : ymd(d);
+  }
+  function grams(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); if (!n) return ''; return String(Math.round(n < 10 ? n * 1000 : n)); }
+  function arr(v) { if (Array.isArray(v)) return v; try { var x = JSON.parse(v || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } }
+  function phone(p) { var d = String(p || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; }
+  function uniq(a) { var s = {}, o = []; a.forEach(function (x) { var k = String(x).toLowerCase(); if (x && !s[k]) { s[k] = 1; o.push(x); } }); return o; }
+  function uniqTx(a) { var s = {}, o = []; a.forEach(function (x) { var k = String(x).split(' ')[0].toLowerCase(); if (x && !s[k]) { s[k] = 1; o.push(x); } }); return o; }
+  function closeReason(text) {
+    var t = String(text || '').toLowerCase();
+    if (/same entry|twice|duplicate/.test(t)) return 'Duplicate entry';
+    if (/phone|pick|switch|reach|not come|did not come/.test(t)) return 'Not reachable on phone';
+    if (/delivered|other hospital|mothercare|ssg|vadodara|cnc/.test(t)) return 'Delivered at another hospital';
+    if (/shift|home ?town|maternal|moved|go home/.test(t)) return 'Shifted to another place';
+    if (/expens|financ|afford/.test(t)) return 'Financial reasons';
+    if (/refer/.test(t)) return 'Referred out';
+    if (/abort|miscarr|loss/.test(t)) return 'Miscarriage / pregnancy loss';
+    return 'Other';
+  }
+  var SC_LOST = { 'Not reachable on phone': 'Not reachable on phone', 'Shifted to another city': 'Shifted to another place',
+    'Delivering at another hospital': 'Delivered at another hospital', 'Financial reasons': 'Financial reasons',
+    'Family decision / refused treatment': 'Family decision / refused', 'Opted for other treatment': 'Other',
+    'Miscarriage / pregnancy loss': 'Miscarriage / pregnancy loss', 'Other': 'Other' };
+  function modeMap(m) {
+    m = String(m || '');
+    if (/NVD|normal/i.test(m)) return 'NVD';
+    if (/elective/i.test(m)) return 'LSCS (Elective)';
+    if (/emergency/i.test(m)) return 'LSCS (Emergency)';
+    if (/LSCS/i.test(m)) return 'LSCS';
+    if (/forceps/i.test(m) && !/vacuum/i.test(m)) return 'Instrumental (Forceps)';
+    if (/ventouse|vacuum/i.test(m)) return 'Instrumental (Ventouse)';
+    if (/induced/i.test(m)) return 'Induced vaginal';
+    return m || 'Other';
+  }
+  function outcomeMap(o) {
+    o = String(o || '');
+    if (/live/i.test(o)) return 'Live birth';
+    if (/iud|still/i.test(o)) return 'IUFD / stillbirth';
+    if (/neonatal/i.test(o)) return 'Neonatal death';
+    if (/anomal/i.test(o)) return 'Congenital anomaly';
+    return o || '';
+  }
+  function nicuMap(n) { n = String(n || ''); if (!n || /^no$/i.test(n)) return 'No'; return n.replace(/^Yes\s*[—-]\s*/i, 'Yes - '); }
+
+  /** risk ids from old ids/labels; also returns extra treatment and note text. */
+  function mapRisk(list, labelOf) {
+    var out = [], tx = [], note = [];
+    list.forEach(function (x) {
+      var id = RISK_IDS[x] ? x : null;
+      var label = String(labelOf(x) || x).trim(), m = LABEL_MAP[label.toLowerCase()];
+      if (!id && m) id = m;
+      if (!id) id = 'x_' + label.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 30);
+      if (id.indexOf('@tx:') === 0) tx.push(id.slice(4));
+      else if (id.indexOf('@note:') === 0) note.push(id.slice(6));
+      else out.push(id);
+    });
+    return { risk: uniq(out), tx: tx, note: note };
+  }
+
+  function build(v8, sc, today) {
+    today = today || ymd(new Date());
+    var P = [], V = [], D = [], rep = { checks: [], merged: [], dupDeliveries: [], extraRisks: {}, medMap: {} };
+    var condLabel = {}; (v8.condMaster || []).forEach(function (c) { condLabel[c.id] = c.label; });
+    var dels = {}; (v8.deliveries || []).forEach(function (d) { (dels[d.patientId] = dels[d.patientId] || []).push(d); });
+    var visitsBy = {}; (v8.visits || []).forEach(function (v) { (visitsBy[v.patientId] = visitsBy[v.patientId] || []).push(v); });
+    var medsBy = {}; (v8.meds || []).forEach(function (m) { (medsBy[m.patientId] = medsBy[m.patientId] || []).push(m); });
+    var byPhoneLmp = {}, maxHrp = 0, year = '2026';
+    function trackMed(raw, out) { if (raw && out && String(raw).trim() !== out) rep.medMap[String(raw).trim()] = out; }
+    function txList(list) { return uniqTx(list.map(function (x) { var o = normTx(x); trackMed(typeof x === 'string' ? x : [x.drug, x.dose, x.freq].filter(Boolean).join(' '), o); return o; }).filter(Boolean)); }
+
+    // ---------- old HRP tracker ----------
+    (v8.patients || []).forEach(function (p) {
+      var id = 'v8-' + p.id, lmp = cleanDate(p.lmp), conds = arr(p.conditions);
+      var rk = mapRisk(conds, function (c) { return condLabel[c]; });
+      rk.risk.forEach(function (r) { if (!RISK_IDS[r]) rep.extraRisks[r] = 1; });
+      var vs = (visitsBy[p.id] || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      var dl = (dels[p.id] || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var st = String(p.status || 'Active'), status = 'active', close = {};
+      if (dl.length) status = 'delivered';
+      else if (/discontinued|lost|referred|delivered/i.test(st)) {
+        status = 'closed';
+        var why = p.inactiveNote || (String(p.notes || '').split('\n').pop() || '');
+        close = { close_date: cleanDate(p.inactiveDate) || today, close_reason: /referred/i.test(st) ? 'Referred out' : /delivered/i.test(st) ? 'Delivered at another hospital' : closeReason(why), close_note: String(why).replace(/^\[[^\]]*\]\s*/, '').trim() };
+      }
+      var notes = [String(p.notes || '').trim()];
+      if (p.age) notes.push('Age ' + p.age);
+      if (p.refBy) notes.push('Referred by ' + p.refBy);
+      var pd = arr(p.prevDels); if (pd.length) notes.push('Past: ' + pd.map(function (x) { return [x.type, x.outcome, x.comp].filter(Boolean).join(' '); }).join('; '));
+      notes = notes.concat(rk.note);
+      var lastNext = ''; for (var i = vs.length - 1; i >= 0; i--) if (vs[i].nextVisit) { lastNext = cleanDate(vs[i].nextVisit); break; }
+      var tx = [];
+      for (var j = vs.length - 1; j >= 0; j--) { var dd = arr(vs[j].drugs); if (dd.length) { tx = txList(dd); break; } }
+      if (!tx.length) tx = txList((medsBy[p.id] || []).filter(function (m) { return m.status === 'Active'; }));
+      tx = uniqTx(tx.concat(rk.tx));
+      var n = parseInt(String(p.hrpId || '').split('-').pop(), 10) || 0; if (n > maxHrp) maxHrp = n;
+      var rec = {
+        id: id, hrp: p.hrpId || '', name: String(p.name || '').trim(), phone: phone(p.phone), lmp: lmp, edd: edd(lmp),
+        g: p.g || '', p: p.p || '', a: p.a || '', l: p.l || '', bg: p.bg || '', risk: rk.risk, tx: status === 'active' ? tx : tx,
+        note: notes.filter(Boolean).join('\n'), status: status, fu_date: status === 'active' ? lastNext : '', fu_reason: '', fu_mode: '',
+        fu_hide: '', fu_log: [], close_date: close.close_date || '', close_reason: close.close_reason || '', close_where: '', close_note: close.close_note || '',
+        src: 'HRP Tracker', src_ref: p.hrpId || '', created_on: cleanDate(p.regDate) + ' 00:00:00', created_by: 'HRP Tracker',
+        legacy: { age: p.age || '', gaReg: p.gaReg || '', oldStatus: st }, del: ''
+      };
+      if (status === 'closed' && rec.close_reason === 'Duplicate entry') rec.del = '1';
+      if (status === 'active' && rec.edd && rec.edd < addDays(today, -7)) rep.checks.push({ hrp: rec.hrp, why: 'EDD passed, no delivery or closure' });
+      if (Number(rec.g) > 15) rep.checks.push({ hrp: rec.hrp, why: 'Gravida reads ' + rec.g });
+      P.push(rec);
+      byPhoneLmp[rec.phone + '|' + lmp] = rec;
+      vs.forEach(function (v) {
+        var plan = [v.advice, v.usg ? 'USG: ' + v.usg : '', v.invSent ? 'Sent: ' + v.invSent : ''].filter(Boolean).join(' · ');
+        var nr = mapRisk(arr(v.newConds), function (c) { return condLabel[c]; });
+        V.push({ id: 'v8v-' + v.id, pid: id, date: cleanDate(v.date), risk: nr.risk, tx: txList(arr(v.drugs)), stopped: '', plan: plan,
+          next: cleanDate(v.nextVisit), reason: '', record: '', legacy: v.bp || v.doc ? { bp: v.bp || '', doc: v.doc || '' } : '',
+          created_on: cleanDate(v.date) + ' 00:00:00', created_by: 'HRP Tracker', del: '' });
+      });
+      dl.forEach(function (d, k) {
+        var babies = [{ sex: d.sex || '', wt: grams(d.bwt), outcome: outcomeMap(d.outcome), nicu: nicuMap(d.nicu) }];
+        var nb = /twin/i.test(d.pregType) ? 2 : /triplet/i.test(d.pregType) ? 3 : (d.sex2 || d.bwt2 || d.outcome2) ? 2 : 1;
+        if (nb >= 2) babies.push({ sex: d.sex2 || '', wt: grams(d.bwt2), outcome: outcomeMap(d.outcome2), nicu: nicuMap(d.nicu2) });
+        if (nb >= 3) babies.push({ sex: d.sex3 || '', wt: grams(d.bwt3), outcome: outcomeMap(d.outcome3), nicu: nicuMap(d.nicu3) });
+        var later = k < dl.length - 1;
+        if (later) rep.dupDeliveries.push({ hrp: rec.hrp, kept: cleanDate(dl[dl.length - 1].date), dropped: cleanDate(d.date) });
+        D.push({ id: 'v8d-' + d.id, pid: id, date: cleanDate(d.date), ga: d.ga || ga(lmp, cleanDate(d.date)), mode: modeMap(d.mode), babies: babies,
+          place: /c(are)?\s*(and|&|n)\s*c(ure)?/i.test(d.place || '') ? 'Care & Cure' : (d.place || ''), lscs_reason: d.indication || '',
+          note: d.complications || '', legacy: { mom: d.momOutcome || '', mode: d.mode || '' }, created_on: cleanDate(d.date) + ' 00:00:00',
+          created_by: 'HRP Tracker', del: later ? '1' : '' });
+      });
+    });
+
+    // ---------- Special Cases ----------
+    var typeLabel = {}; (sc.caseTypes || []).forEach(function (t) { typeLabel[t.id] = t.label; });
+    var scVisits = {}; (sc.visits || []).forEach(function (v) { (scVisits[v.caseId] = scVisits[v.caseId] || []).push(v); });
+    var next = maxHrp;
+    (sc.cases || []).slice().sort(function (a, b) { return (a.sr || 0) - (b.sr || 0); }).forEach(function (c) {
+      var lmp = cleanDate(c.lmp), ph = phone(c.phone);
+      var vs = (scVisits[c.id] || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.ts || 0) - (b.ts || 0); });
+      var rk = mapRisk(c.types || [], function (t) { return typeLabel[t]; });
+      rk.risk.forEach(function (r) { if (!RISK_IDS[r]) rep.extraRisks[r] = 1; });
+      var twin = byPhoneLmp[ph + '|' + lmp], pid;
+      if (twin) { pid = twin.id; rep.merged.push({ hrp: twin.hrp, sc: c.sr }); }
+      else {
+        next += 1; pid = 'sc-' + c.id;
+        var lastV = vs[vs.length - 1], tx = [];
+        for (var i = vs.length - 1; i >= 0; i--) { if (vs[i].stopped) break; var t = vs[i].treatments && vs[i].treatments.length ? vs[i].treatments : (vs[i].treatment ? [vs[i].treatment] : []); if (t.length) { tx = t; break; } }
+        tx = uniqTx(txList(tx).concat(rk.tx));
+        var status = c.status === 'delivered' ? 'delivered' : c.status === 'lost' ? 'closed' : 'active';
+        var nextDate = lastV ? cleanDate(lastV.next) : '';
+        var rec = {
+          id: pid, hrp: 'HRP-' + year + '-' + String(next).padStart(4, '0'), name: String(c.name || '').trim(), phone: ph, lmp: lmp, edd: edd(lmp),
+          g: '', p: '', a: '', l: '', bg: '', risk: rk.risk, tx: tx, note: rk.note.join('\n'), status: status,
+          fu_date: status === 'active' ? nextDate : '', fu_reason: '', fu_mode: status === 'active' && !nextDate ? 'record' : '',
+          fu_hide: '', fu_log: [], close_date: c.lost ? cleanDate(c.lost.date) : '', close_reason: c.lost ? (SC_LOST[c.lost.reason] || 'Other') : '',
+          close_where: '', close_note: c.lost ? (c.lost.remarks || '') : '', src: 'Special Cases', src_ref: 'SC #' + c.sr,
+          created_on: cleanDate(c.created) + ' 00:00:00', created_by: 'Special Cases', legacy: '', del: ''
+        };
+        if (status === 'active' && rec.edd && rec.edd < addDays(today, -7)) rep.checks.push({ hrp: rec.hrp, why: 'EDD passed, no delivery or closure' });
+        if (status === 'active' && !rec.risk.length) rep.checks.push({ hrp: rec.hrp, why: 'No risk condition (old label was a medicine)' });
+        P.push(rec); byPhoneLmp[ph + '|' + lmp] = rec;
+        if (c.delivery) {
+          var d = c.delivery, dd = cleanDate(d.date);
+          D.push({ id: 'scd-' + c.id, pid: pid, date: dd, ga: ga(lmp, dd), mode: modeMap(d.mode),
+            babies: [{ sex: d.sex === '—' ? '' : (d.sex || ''), wt: grams(d.wt), outcome: outcomeMap(d.outcome), nicu: /nicu/i.test(d.outcome) ? 'Yes - other' : 'No' }],
+            place: 'Care & Cure', lscs_reason: '', note: d.remarks || '', legacy: { outcome: d.outcome || '' }, created_on: dd + ' 00:00:00', created_by: 'Special Cases', del: '' });
+        }
+      }
+      vs.forEach(function (v) {
+        var t = v.treatments && v.treatments.length ? v.treatments : (v.treatment ? [v.treatment] : []);
+        var vr = mapRisk(v.dx || [], function (x) { return typeLabel[x]; });
+        V.push({ id: 'scv-' + v.id, pid: pid, date: cleanDate(v.date), risk: vr.risk, tx: uniqTx(txList(t).concat(vr.tx)), stopped: v.stopped ? '1' : '',
+          plan: [v.plan, v.remarks].concat(vr.note).filter(Boolean).join(' · '), next: cleanDate(v.next), reason: '', record: '',
+          legacy: '', created_on: cleanDate(v.date) + ' 00:00:00', created_by: 'Special Cases', del: '' });
+      });
+    });
+
+    var live = P.filter(function (p) { return p.del !== '1'; });
+    rep.counts = {
+      patients: live.length, active: live.filter(function (p) { return p.status === 'active'; }).length,
+      delivered: live.filter(function (p) { return p.status === 'delivered'; }).length,
+      closed: live.filter(function (p) { return p.status === 'closed'; }).length,
+      recordOnly: live.filter(function (p) { return p.fu_mode === 'record'; }).length,
+      visits: V.length, deliveries: D.filter(function (d) { return d.del !== '1'; }).length,
+      fromV8: live.filter(function (p) { return p.src === 'HRP Tracker'; }).length, fromSC: live.filter(function (p) { return p.src === 'Special Cases'; }).length
+    };
+    return { patients: P, visits: V, deliveries: D, report: rep };
+  }
+  return { build: build, normTx: normTx, RISKS: RISKS, MEDS: MEDS.map(function (m) { return { name: m[0], strengths: m[3] }; }), FREQS: FREQS, ga: ga, edd: edd, addDays: addDays, ymd: ymd };
+})();
+if (typeof module !== 'undefined') module.exports = HRPImport;
+
+</script>
+<script>
+/* Care & Cure HRP Tracker 2027 — page. Data lives in the Google Sheet; this page shows it after sign-in. */
+(function () {
+'use strict';
+var VERSION = 'hrp1.0';
+var BUILT_IN_API = '';           // the sheet's /exec link can be built in here after setup
+var LS = { api: 'hrp_api', sess: 'hrp_session', cache: 'hrp_cache_v1', out: 'hrp_outbox_v1', view: 'hrp_view' };
+var TABS = ['Patients', 'Visits', 'Deliveries'];
+var RETRY = [3, 8, 15, 30, 60];
+var POLL_MS = 20000;
+var I = window.HRPImport;
+
+/* ---------- small helpers ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+function pad(n) { return String(n).padStart(2, '0'); }
+function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function today() { return ymd(new Date()); }
+function addDays(s, n) { var d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); }
+function days(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5); }
+var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function fd(s) { if (!s) return '—'; var d = new Date(String(s).slice(0, 10) + 'T00:00:00'); return isNaN(d) ? '—' : d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
+function fds(s) { if (!s) return '—'; var d = new Date(String(s).slice(0, 10) + 'T00:00:00'); return isNaN(d) ? '—' : d.getDate() + ' ' + MON[d.getMonth()]; }
+function ga(lmp, on) { return I.ga(lmp, on || today()) || '—'; }
+function gaWeeks(lmp, on) { if (!lmp || !on) return null; return days(lmp, on) / 7; }
+function J(v, d) { if (v == null || v === '') return d; if (typeof v === 'object') return v; try { var x = JSON.parse(v); return x == null ? d : x; } catch (e) { return d; } }
+function uid(p) { return p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function phoneOk(p) { return /^[6-9]\d{9}$/.test(String(p || '')); }
+function digits(p) { var d = String(p || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; }
+
+/* ---------- state ---------- */
+var API = BUILT_IN_API || lsGet(LS.api, '');
+var S = lsGet(LS.sess, null);            // {token, user:{user_id,name,role}}
+var DB = { Patients: {}, Visits: {}, Deliveries: {} };
+var MS = {};                               // masters from the sheet
+var REV = 0;
+var OUT = lsGet(LS.out, {});               // 'Tab|id' -> {tab,row}
+var SY = { inflight: false, tries: 0, timer: null, err: '', pollBusy: false, renderDue: false, warned: false };
+var VIEW = lsGet(LS.view, 'today');
+var UI = { q: '', filter: 'all', aq: '', af: 'all', calMonth: today().slice(0, 7), rp: 'month' };
+
+function loadCache() {
+  var c = lsGet(LS.cache, null);
+  if (c && c.user === (S && S.user && S.user.user_id)) { DB = c.db || DB; MS = c.ms || {}; REV = c.rev || 0; }
+  TABS.forEach(function (t) { DB[t] = DB[t] || {}; });
+  Object.keys(OUT).forEach(function (k) { var o = OUT[k]; DB[o.tab][o.row.id] = o.row; });
+}
+var cacheTimer = null;
+function saveCache() {
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(function () { lsSet(LS.cache, { user: S && S.user && S.user.user_id, db: DB, ms: MS, rev: REV }); }, 300);
+}
+
+/* ---------- masters ---------- */
+var DEF = {
+  risks: I.RISKS,
+  meds: I.MEDS,
+  freqs: I.FREQS,
+  reasons: ['BP', 'Sugar', 'Scan', 'LFT', 'Injection', 'Reports', 'Delivery plan'],
+  closeReasons: ['Not reachable on phone', 'Shifted to another place', 'Delivered at another hospital', 'Referred out', 'Miscarriage / pregnancy loss', 'Financial reasons', 'Family decision / refused', 'Duplicate entry', 'Other'],
+  modes: ['NVD', 'LSCS (Elective)', 'LSCS (Emergency)', 'Instrumental (Forceps)', 'Instrumental (Ventouse)', 'Induced vaginal', 'Other'],
+  outcomes: ['Live birth', 'IUFD / stillbirth', 'Neonatal death', 'Congenital anomaly'],
+  nicu: ['No', 'Yes - preterm', 'Yes - respiratory', 'Yes - other']
+};
+function M(k) { return MS[k] && MS[k].length ? MS[k] : DEF[k]; }
+function riskOf(id) { var r = M('risks').filter(function (x) { return x.id === id; })[0]; return r || { id: id, label: String(id).replace(/^x_/, '').replace(/_/g, ' '), cat: 'special' }; }
+var CATORDER = { high: 0, moderate: 1, special: 2 };
+
+/* ---------- derived ---------- */
+function live(t) { return Object.keys(DB[t]).map(function (k) { return DB[t][k]; }).filter(function (r) { return r.del !== '1'; }); }
+function pts() { return live('Patients'); }
+function active() { return pts().filter(function (p) { return p.status === 'active'; }); }
+function visitsOf(pid) { return live('Visits').filter(function (v) { return v.pid === pid; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created_on < b.created_on ? -1 : 1); }); }
+function delOf(pid) { return live('Deliveries').filter(function (d) { return d.pid === pid; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
+function riskIds(p) { return J(p.risk, []); }
+function topCat(p) { var c = 3; riskIds(p).forEach(function (r) { c = Math.min(c, CATORDER[riskOf(r).cat] == null ? 2 : CATORDER[riskOf(r).cat]); }); return ['high', 'moderate', 'special', ''][c]; }
+function lastPlan(p) { var vs = visitsOf(p.id); for (var i = vs.length - 1; i >= 0; i--) if (vs[i].plan) return vs[i].plan; return ''; }
+function hidden(p) { return p.fu_hide && p.fu_hide > today(); }
+function lists() {
+  var t = today(), A = active(), o = { overdue: [], today: [], week: [], edd: [], eddPast: [], noDate: [], record: [] };
+  A.forEach(function (p) {
+    var past = p.edd && p.edd < addDays(t, -7);
+    if (p.fu_mode === 'record') o.record.push(p);
+    else if (!p.fu_date) { if (!past) o.noDate.push(p); }
+    else if (p.fu_date < t) { if (!hidden(p)) o.overdue.push(p); }
+    else if (p.fu_date === t) o.today.push(p);
+    else if (p.fu_date <= addDays(t, 7)) o.week.push(p);
+    if (p.edd && p.edd >= t && p.edd <= addDays(t, 28)) o.edd.push(p);
+    if (past) o.eddPast.push(p);
+  });
+  var by = function (k) { return function (a, b) { return (a[k] || '') < (b[k] || '') ? -1 : 1; }; };
+  o.overdue.sort(by('fu_date')); o.week.sort(by('fu_date')); o.edd.sort(by('edd')); o.eddPast.sort(by('edd'));
+  return o;
+}
+function can(what) {
+  var r = S && S.user && S.user.role;
+  if (r === 'admin') return true;
+  if (r === 'doctor') return ['visit', 'clinical', 'reports', 'delivery', 'close', 'register', 'fu'].indexOf(what) >= 0;
+  if (r === 'staff') return ['delivery', 'close', 'register', 'fu'].indexOf(what) >= 0;
+  return false;
+}
+
+/* ---------- toasts and sync pill ---------- */
+function toast(msg, kind, ms) {
+  var d = document.createElement('div'); d.className = kind || ''; d.textContent = msg;
+  $('toast').appendChild(d); setTimeout(function () { d.remove(); }, ms || (kind === 'err' ? 7000 : 2600));
+}
+function pending() { return Object.keys(OUT).length; }
+function pill() {
+  var b = $('sync'); if (!b) return;
+  var n = pending();
+  if (!n) { b.className = 'pill ok'; b.textContent = '✓ Saved'; }
+  else if (SY.err) { b.className = 'pill bad'; b.textContent = '⚠ ' + n + ' not saved'; }
+  else { b.className = 'pill busy'; b.textContent = 'Saving ' + n + '…'; }
+}
+
+/* ---------- network ---------- */
+function call(action, body, ms) {
+  if (!API) return Promise.reject({ kind: 'setup', message: 'The sheet link is not set.' });
+  var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var tm = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 30000);
+  var payload = Object.assign({ action: action, session: S && S.token }, body || {});
+  return fetch(API, { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl ? ctl.signal : undefined, redirect: 'follow' })
+    .then(function (r) { return r.json(); }, function () { throw { kind: 'net', message: 'No internet, or the Google Sheet did not answer' }; })
+    .then(function (j) {
+      clearTimeout(tm);
+      if (!j || !j.ok) { var e = { kind: (j && j.code === 'auth') ? 'auth' : 'server', message: (j && j.error) || 'The sheet gave no answer' }; throw e; }
+      return j.data;
+    }, function (e) { clearTimeout(tm); throw e && e.kind ? e : { kind: 'net', message: 'No internet, or the Google Sheet did not answer' }; });
+}
+function authLost() {
+  S = null; lsSet(LS.sess, null);
+  closeSheet(true);
+  toast('Please sign in again. Unsaved entries stay on this phone and are sent after you sign in.', 'err', 8000);
+  showLogin();
+}
+
+/* ---------- saving (record by record, kept on the phone until the sheet confirms) ---------- */
+function put(tab, row) {
+  row = Object.assign({}, row);
+  if (!row.id) row.id = uid(tab[0]);
+  ['risk', 'tx', 'babies', 'fu_log', 'legacy'].forEach(function (k) { if (row[k] && typeof row[k] === 'object') row[k] = JSON.stringify(row[k]); });
+  DB[tab][row.id] = Object.assign({}, DB[tab][row.id] || {}, row);
+  OUT[tab + '|' + row.id] = { tab: tab, row: DB[tab][row.id], at: Date.now() };
+  lsSet(LS.out, OUT); saveCache(); pill();
+  flush();
+  return DB[tab][row.id];
+}
+function flush() {
+  if (SY.inflight || !pending() || !S) return;
+  clearTimeout(SY.timer); SY.timer = null;
+  SY.inflight = true; pill();
+  var keys = Object.keys(OUT).slice(0, 200), sent = {};
+  keys.forEach(function (k) { sent[k] = JSON.stringify(OUT[k].row); });
+  var items = keys.map(function (k) { return { tab: OUT[k].tab, row: OUT[k].row }; });
+  call('save', { items: items }, 45000).then(function (res) {
+    SY.inflight = false; SY.tries = 0;
+    var hadErr = !!SY.err; SY.err = '';
+    keys.forEach(function (k) {
+      var o = OUT[k]; if (!o) return;
+      var back = ((res.rows || {})[o.tab] || []).filter(function (r) { return r.id === o.row.id; })[0];
+      if (JSON.stringify(o.row) === sent[k]) { delete OUT[k]; if (back) DB[o.tab][back.id] = back; }
+    });
+    lsSet(LS.out, OUT); saveCache(); pill();
+    if (hadErr && !pending()) toast('All entries are now saved to the Google Sheet', 'ok');
+    if (pending()) flush(); else softRender();
+  }, function (e) {
+    SY.inflight = false;
+    if (e.kind === 'auth') { SY.err = e.message; pill(); authLost(); return; }
+    SY.err = e.message || 'Not saved';
+    var wait = RETRY[Math.min(SY.tries, RETRY.length - 1)]; SY.tries++;
+    toast('Not saved: ' + SY.err + '. Kept on this phone, trying again in ' + wait + ' s. Don\'t close the page.', 'err', 7000);
+    pill();
+    SY.timer = setTimeout(flush, wait * 1000);
+  });
+}
+window.addEventListener('beforeunload', function (e) { if (pending()) { e.preventDefault(); e.returnValue = 'Some entries are not saved yet.'; return e.returnValue; } });
+window.addEventListener('online', function () { if (pending()) flush(); pull(); });
+
+/* ---------- quiet refresh ---------- */
+function apply(data) {
+  var changed = false;
+  if (data.rows) TABS.forEach(function (t) {
+    (data.rows[t] || []).forEach(function (r) { if (OUT[t + '|' + r.id]) return; DB[t][r.id] = r; changed = true; });
+  });
+  if (data.masters) { MS = data.masters; changed = true; }
+  if (data.rev != null) REV = Math.max(REV, Number(data.rev));
+  if (data.me && S) { S.user = data.me; lsSet(LS.sess, S); }
+  if (changed) saveCache();
+  return changed;
+}
+function pull(full) {
+  if (!S || SY.pollBusy) return Promise.resolve(false);
+  SY.pollBusy = true;
+  return call('pull', { since: full ? 0 : REV }).then(function (data) {
+    SY.pollBusy = false;
+    var ch = apply(data);
+    if (ch) softRender();
+    return ch;
+  }, function (e) {
+    SY.pollBusy = false;
+    if (e.kind === 'auth') authLost();
+    return false;
+  });
+}
+setInterval(function () { if (document.visibilityState === 'visible' && S) { pull(); if (pending() && !SY.inflight && !SY.timer) flush(); } }, POLL_MS);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S) pull(); });
+function softRender() { if ($('ov').classList.contains('open')) { SY.renderDue = true; return; } render(); }
+
+/* ---------- sheet (modal) ---------- */
+var sheetDirty = false;
+function openSheet(title, html, onReady) {
+  $('sheet').innerHTML = '<div class="sh"><h3>' + esc(title) + '</h3><button class="x" type="button" data-close aria-label="Close">×</button></div>' + html;
+  $('ov').classList.add('open'); sheetDirty = false;
+  $('sheet').scrollTop = 0;
+  $('sheet').querySelectorAll('input,select,textarea').forEach(function (el) { el.addEventListener('input', function () { sheetDirty = true; }); });
+  if (onReady) onReady($('sheet'));
+}
+function closeSheet(force) {
+  if (!force && sheetDirty && !confirm('Close without saving?')) return;
+  $('ov').classList.remove('open'); $('sheet').innerHTML = '';
+  if (SY.renderDue) { SY.renderDue = false; render(); }
+}
+$('ov').addEventListener('click', function (e) { if (e.target === $('ov') || e.target.closest('[data-close]')) closeSheet(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('ov').classList.contains('open')) closeSheet(); });
+
+/* ---------- pieces ---------- */
+function chipsRisk(ids) {
+  return ids.map(riskOf).sort(function (a, b) { return CATORDER[a.cat] - CATORDER[b.cat]; })
+    .map(function (r) { return '<span class="c ' + esc(r.cat) + '">' + esc(r.label) + '</span>'; }).join('');
+}
+function chipsTx(list) { return J(list, []).map(function (t) { return '<span class="c rx">' + esc(t) + '</span>'; }).join(''); }
+function fuText(p) {
+  if (p.status !== 'active') return '';
+  if (p.fu_mode === 'record') return '<span class="c rec">Record only</span>';
+  if (!p.fu_date) return 'No next visit date';
+  var d = days(today(), p.fu_date);
+  var why = p.fu_reason ? ' · ' + esc(p.fu_reason) : '';
+  if (d < 0) return '<span class="ov">' + (-d) + (d === -1 ? ' day' : ' days') + ' overdue</span> (' + fds(p.fu_date) + ')' + why;
+  if (d === 0) return '<span class="td">Today</span>' + why;
+  return 'Next ' + fds(p.fu_date) + why;
+}
+function ptRow(p, opts) {
+  opts = opts || {};
+  var gaTxt = p.status === 'active' ? 'GA ' + ga(p.lmp) + ' · EDD ' + fd(p.edd) : (p.status === 'delivered' ? 'Delivered' : 'Closed') + (p.status === 'delivered' ? ' ' + fd((delOf(p.id).slice(-1)[0] || {}).date) : ' ' + fd(p.close_date) + ' · ' + esc(p.close_reason));
+  var plan = opts.plan ? lastPlan(p) : '';
+  var act = '';
+  if (opts.actions && p.status === 'active') {
+    act = '<div class="acts">' + (can('visit') ? '<button class="btn sm" data-a="came" data-id="' + esc(p.id) + '">✔ Came</button>' : '') +
+      '<button class="btn sm alt" data-a="newdate" data-id="' + esc(p.id) + '">📅 New date</button>' +
+      '<button class="btn sm alt" data-a="noans" data-id="' + esc(p.id) + '">📞 No answer</button>' +
+      '<button class="btn sm alt" data-a="close" data-id="' + esc(p.id) + '">⛔ Close</button></div>';
+  }
+  if (opts.eddActions) act = '<div class="acts"><button class="btn sm" data-a="deliver" data-id="' + esc(p.id) + '">Record delivery</button><button class="btn sm alt" data-a="close" data-id="' + esc(p.id) + '">Close case</button></div>';
+  return '<div class="card pt" data-open="' + esc(p.id) + '"><div class="top"><span class="nm">' + esc(p.name) + '</span><span class="hr">' + esc(p.hrp) + '</span>' +
+    (p.phone ? '<a class="hr" href="tel:' + esc(p.phone) + '" data-stop>📞 ' + esc(p.phone) + '</a>' : '') + '</div>' +
+    '<div class="m">' + gaTxt + (p.status === 'active' ? ' · ' + fuText(p) : '') + '</div>' +
+    (plan ? '<div class="m">Plan: ' + esc(plan.length > 110 ? plan.slice(0, 110) + '…' : plan) + '</div>' : '') +
+    '<div class="chips">' + chipsRisk(riskIds(p)) + (p.status === 'active' ? chipsTx(p.tx) : '') + '</div>' + act + '</div>';
+}
+function section(title, list, opts, emptyText) {
+  return '<h2>' + esc(title) + ' <small>' + list.length + '</small></h2>' + (list.length ? list.map(function (p) { return ptRow(p, opts); }).join('') : '<p class="empty">' + esc(emptyText || 'None') + '</p>');
+}
+
+/* ---------- views ---------- */
+var VIEWS = [['today', 'Today'], ['patients', 'Patients'], ['calendar', 'Calendar'], ['archive', 'Archive'], ['reports', 'Reports'], ['more', 'More']];
+function nav() {
+  $('nav').innerHTML = VIEWS.filter(function (v) { return v[0] !== 'reports' || can('reports'); })
+    .map(function (v) { return '<button type="button" data-view="' + v[0] + '" class="' + (VIEW === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('');
+}
+function render() {
+  if (!S) return;
+  nav(); pill();
+  $('who').textContent = S.user.name + ' · ' + S.user.role;
+  var f = { today: vToday, patients: vPatients, calendar: vCalendar, archive: vArchive, reports: vReports, more: vMore }[VIEW] || vToday;
+  var y = window.scrollY;
+  $('main').innerHTML = f();
+  if (VIEW !== UI.lastView) { window.scrollTo(0, 0); UI.lastView = VIEW; } else window.scrollTo(0, y);
+}
+function vToday() {
+  var L = lists(), A = active();
+  var tile = function (n, label, cls, go) { return '<button type="button" class="tile ' + (cls || '') + '" data-jump="' + go + '"><b>' + n + '</b><span>' + label + '</span></button>'; };
+  var h = '<div class="tiles">' + tile(A.length, 'Active', '', 'patients') + tile(L.overdue.length, 'Overdue', L.overdue.length ? 'red' : '', 's-over') +
+    tile(L.today.length, 'Due today', L.today.length ? 'amb' : '', 's-today') + tile(L.week.length, 'Next 7 days', '', 's-week') +
+    tile(L.edd.length, 'EDD in 4 weeks', '', 's-edd') + tile(L.eddPast.length, 'EDD passed, no outcome', L.eddPast.length ? 'red' : '', 's-past') + '</div>';
+  if (can('register')) h += '<div class="acts" style="margin:0 0 6px"><button class="btn" data-a="newpt">+ New patient</button></div>';
+  h += '<div id="s-over">' + section('Overdue', L.overdue, { actions: 1, plan: 1 }, 'Nobody is overdue.') + '</div>';
+  h += '<div id="s-today">' + section('Due today', L.today, { actions: 1, plan: 1 }, 'Nobody is due today.') + '</div>';
+  h += '<div id="s-week">' + section('Next 7 days', L.week, { plan: 1 }) + '</div>';
+  h += '<div id="s-edd">' + section('EDD in the next 4 weeks', L.edd, {}) + '</div>';
+  h += '<div id="s-past">' + section('EDD passed, no delivery or closure', L.eddPast, { eddActions: 1 }, 'None. Every past-EDD patient has an outcome.') + '</div>';
+  if (L.noDate.length) h += section('Active with no next visit date', L.noDate, { actions: 1 });
+  if (L.record.length) h += '<p class="note" style="margin-top:14px">' + L.record.length + ' active patient' + (L.record.length > 1 ? 's are' : ' is') + ' marked record only, with no follow-up needed. They are in Patients.</p>';
+  return h;
+}
+function vPatients() {
+  var A = active(), q = UI.q.trim().toLowerCase(), f = UI.filter;
+  var counts = {}; A.forEach(function (p) { riskIds(p).forEach(function (r) { counts[r] = (counts[r] || 0) + 1; }); });
+  var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 8);
+  var list = A.filter(function (p) {
+    if (q && (p.name + ' ' + p.phone + ' ' + p.hrp).toLowerCase().indexOf(q) < 0) return false;
+    if (f === 'high') return topCat(p) === 'high';
+    if (f === 'edd') return p.edd && p.edd <= addDays(today(), 28);
+    if (f === 'record') return p.fu_mode === 'record';
+    if (f.indexOf('r:') === 0) return riskIds(p).indexOf(f.slice(2)) >= 0;
+    return true;
+  }).sort(function (a, b) { return (a.edd || '9') < (b.edd || '9') ? -1 : 1; });
+  var fb = function (k, label) { return '<button type="button" data-filter="' + esc(k) + '" class="' + (f === k ? 'on' : '') + '">' + esc(label) + '</button>'; };
+  return '<div class="search"><input id="q" type="search" placeholder="Search name, mobile or HRP number" value="' + esc(UI.q) + '" autocomplete="off">' +
+    (can('register') ? '<button class="btn" data-a="newpt">+ New</button>' : '') + '</div>' +
+    '<div class="filters">' + fb('all', 'All ' + A.length) + fb('high', 'High risk') + fb('edd', 'EDD 4 weeks') + top.map(function (r) { return fb('r:' + r, riskOf(r).label + ' ' + counts[r]); }).join('') + fb('record', 'Record only') + '</div>' +
+    (list.length ? list.map(function (p) { return ptRow(p, {}); }).join('') : '<p class="empty">No active patient matches.</p>') +
+    '<p class="note">Sorted by EDD, nearest first. Delivered and closed patients are in Archive.</p>';
+}
+function vArchive() {
+  var q = UI.aq.trim().toLowerCase(), f = UI.af;
+  var all = pts().filter(function (p) { return p.status !== 'active'; });
+  var list = all.filter(function (p) {
+    if (q && (p.name + ' ' + p.phone + ' ' + p.hrp + ' ' + p.src_ref).toLowerCase().indexOf(q) < 0) return false;
+    if (f === 'delivered') return p.status === 'delivered';
+    if (f === 'closed') return p.status === 'closed';
+    if (/^\d{4}$/.test(f)) return String(p.created_on || '').slice(0, 4) === f;
+    return true;
+  }).sort(function (a, b) { var x = (delOf(a.id).slice(-1)[0] || {}).date || a.close_date || '', y = (delOf(b.id).slice(-1)[0] || {}).date || b.close_date || ''; return x < y ? 1 : -1; });
+  var fb = function (k, label) { return '<button type="button" data-afilter="' + k + '" class="' + (f === k ? 'on' : '') + '">' + label + '</button>'; };
+  var shown = list.slice(0, 150);
+  return '<div class="search"><input id="aq" type="search" placeholder="Search name, mobile, HRP or old number" value="' + esc(UI.aq) + '" autocomplete="off"></div>' +
+    '<div class="filters">' + fb('all', 'All ' + all.length) + fb('delivered', 'Delivered') + fb('closed', 'Closed') + fb('2026', 'Registered 2026') + fb('2027', '2027') + '</div>' +
+    (shown.length ? shown.map(function (p) { return ptRow(p, {}); }).join('') : '<p class="empty">Nothing matches.</p>') +
+    (list.length > shown.length ? '<p class="note">Showing 150 of ' + list.length + '. Search to narrow.</p>' : '') +
+    '<p class="note">Read only. Old visits, medicines and notes are kept on each record.' + (can('admin') ? ' Admin can reopen a record from its card.' : '') + '</p>';
+}
+function vCalendar() {
+  var ym = UI.calMonth, y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1;
+  var first = new Date(y, m, 1), start = new Date(y, m, 1 - ((first.getDay() + 6) % 7));
+  var by = {}; active().forEach(function (p) { if (p.fu_date && p.fu_mode !== 'record') (by[p.fu_date] = by[p.fu_date] || []).push(p); });
+  var cells = '', t = today();
+  for (var i = 0; i < 42; i++) {
+    var d = new Date(start); d.setDate(start.getDate() + i); var k = ymd(d), n = (by[k] || []).length;
+    cells += '<button type="button" data-day="' + k + '" class="' + (d.getMonth() !== m ? 'out ' : '') + (k === t ? 'today ' : '') + (k < t ? 'past' : '') + '">' + d.getDate() + (n ? '<b>' + n + '</b>' : '') + '</button>';
+  }
+  var sel = UI.calDay && by[UI.calDay] ? by[UI.calDay] : [];
+  return '<div class="calh"><button class="btn alt sm" data-mon="-1" aria-label="Previous month">‹</button><h2>' + MON[m] + ' ' + y + '</h2><button class="btn alt sm" data-mon="1" aria-label="Next month">›</button><button class="btn alt sm" data-mon="0">Today</button></div>' +
+    '<div class="cal">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (x) { return '<div class="dh">' + x + '</div>'; }).join('') + cells + '</div>' +
+    (UI.calDay ? section(fd(UI.calDay), sel, { actions: 1, plan: 1 }, 'Nobody has a follow-up that day.') : '<p class="note">Tap a day to see who is due. Numbers are follow-up dates of active patients.</p>');
+}
+
+/* ---------- reports ---------- */
+function period() {
+  var t = today(), k = UI.rp, y = t.slice(0, 4);
+  if (k === 'month') return [t.slice(0, 7) + '-01', t, 'This month'];
+  if (k === 'last') { var d = new Date(t + 'T00:00:00'); d.setDate(1); d.setMonth(d.getMonth() - 1); var s = ymd(d); var e = addDays(t.slice(0, 7) + '-01', -1); return [s, e, 'Last month']; }
+  if (k === 'year') return [y + '-01-01', t, 'This year'];
+  if (k === '2026') return ['2026-01-01', '2026-12-31', '2026'];
+  return ['2000-01-01', '2999-12-31', 'All time'];
+}
+function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '—'; }
+function bars(rows) {
+  var max = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
+  return rows.map(function (r) { return '<div class="bar"><span>' + esc(r[0]) + '</span><span class="tr"><i style="width:' + Math.round(100 * r[1] / max) + '%"></i></span><b>' + r[1] + '</b></div>'; }).join('');
+}
+function vReports() {
+  var P = period(), s = P[0], e = P[1];
+  var allP = pts(), pmap = {}; allP.forEach(function (p) { pmap[p.id] = p; });
+  var reg = allP.filter(function (p) { var d = String(p.created_on || '').slice(0, 10); return d >= s && d <= e; });
+  var dels = live('Deliveries').filter(function (d) { return d.date >= s && d.date <= e && pmap[d.pid]; });
+  var babies = []; dels.forEach(function (d) { J(d.babies, []).forEach(function (b) { babies.push(b); }); });
+  var lscs = dels.filter(function (d) { return /^LSCS/.test(d.mode); }), em = dels.filter(function (d) { return /Emergency/.test(d.mode); });
+  var gw = function (d) { var w = parseInt(String(d.ga || '').split('w')[0], 10); if (!w && pmap[d.pid]) w = Math.floor(gaWeeks(pmap[d.pid].lmp, d.date) || 0); return w || 0; };
+  var pre37 = dels.filter(function (d) { var w = gw(d); return w && w < 37; }), pre34 = dels.filter(function (d) { var w = gw(d); return w && w < 34; });
+  var wtd = babies.filter(function (b) { return Number(b.wt) > 0; });
+  var lbw = wtd.filter(function (b) { return Number(b.wt) < 2500; }), vlbw = wtd.filter(function (b) { return Number(b.wt) < 1500; });
+  var oc = function (re) { return babies.filter(function (b) { return re.test(b.outcome || ''); }).length; };
+  var nicu = babies.filter(function (b) { return b.nicu && !/^no$/i.test(b.nicu); }).length;
+  var twins = dels.filter(function (d) { return J(d.babies, []).length > 1; }).length;
+  var here = dels.filter(function (d) { return /care\s*&\s*cure/i.test(d.place || ''); }).length;
+  var closed = allP.filter(function (p) { return p.status === 'closed' && p.close_date >= s && p.close_date <= e; });
+  var modes = {}; dels.forEach(function (d) { modes[d.mode || 'Not noted'] = (modes[d.mode || 'Not noted'] || 0) + 1; });
+  var reasons = {}; closed.forEach(function (p) { reasons[p.close_reason || 'Other'] = (reasons[p.close_reason || 'Other'] || 0) + 1; });
+  var rk = {}; reg.forEach(function (p) { riskIds(p).forEach(function (r) { rk[r] = (rk[r] || 0) + 1; }); });
+  var cat = { high: 0, moderate: 0, special: 0, none: 0 }; reg.forEach(function (p) { cat[topCat(p) || 'none']++; });
+  var txc = {}; active().forEach(function (p) { J(p.tx, []).forEach(function (t) { var n = t.split(' ').slice(0, /acid|\+/.test(t) ? 3 : 1).join(' '); txc[n] = (txc[n] || 0) + 1; }); });
+  var obj2rows = function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); };
+  var kp = function (n, l) { return '<div><b>' + n + '</b><span>' + l + '</span></div>'; };
+  var rb = function (k, l) { return '<button type="button" data-rp="' + k + '" class="' + (UI.rp === k ? 'on' : '') + '">' + l + '</button>'; };
+  var L = lists();
+  return '<div class="filters">' + rb('month', 'This month') + rb('last', 'Last month') + rb('year', 'This year') + rb('2026', '2026') + rb('all', 'All time') + '</div>' +
+    '<p class="note">' + esc(P[2]) + ': ' + fd(s === '2000-01-01' ? '' : s) + (s === '2000-01-01' ? '' : ' to ' + fd(e)) + '</p>' +
+    '<div class="kpi">' + kp(reg.length, 'New HRP registered') + kp(dels.length, 'Deliveries') + kp(pct(lscs.length, dels.length), 'LSCS (' + lscs.length + ', emergency ' + em.length + ')') +
+    kp(pct(pre37.length, dels.length), 'Preterm under 37 wk (' + pre37.length + ')') + kp(pre34.length, 'Under 34 wk') +
+    kp(pct(lbw.length, wtd.length), 'Birth weight under 2.5 kg (' + lbw.length + ')') + kp(vlbw.length, 'Under 1.5 kg') +
+    kp(oc(/iufd|still/i), 'IUFD / stillbirth') + kp(oc(/neonatal/i), 'Neonatal death') + kp(oc(/anomal/i), 'Congenital anomaly') + kp(nicu, 'Babies to NICU') +
+    kp(twins, 'Twin or more deliveries') + kp(pct(here, dels.length), 'Delivered at Care & Cure') + kp(closed.length, 'Closed (lost, referred, other)') + '</div>' +
+    '<h2>Deliveries by mode</h2>' + (dels.length ? bars(obj2rows(modes)) : '<p class="empty">No deliveries in this period.</p>') +
+    '<h2>New registrations by risk group</h2>' + bars([['High', cat.high], ['Moderate', cat.moderate], ['Special', cat.special], ['None ticked', cat.none]]) +
+    '<h2>Risk conditions at registration</h2>' + (reg.length ? bars(obj2rows(rk).slice(0, 12).map(function (r) { return [riskOf(r[0]).label, r[1]]; })) : '<p class="empty">No registrations in this period.</p>') +
+    '<h2>Closed cases by reason</h2>' + (closed.length ? bars(obj2rows(reasons)) : '<p class="empty">None closed in this period.</p>') +
+    '<h2>Active patients by medicine now</h2>' + (Object.keys(txc).length ? bars(obj2rows(txc).slice(0, 12)) : '<p class="empty">No treatment recorded.</p>') +
+    '<h2>Overdue call list <small>' + L.overdue.length + '</small></h2>' +
+    (L.overdue.length ? '<div class="scroll"><table><tr><th>Name</th><th>Mobile</th><th>Due</th><th>Plan</th></tr>' + L.overdue.map(function (p) { return '<tr><td>' + esc(p.name) + '<br><span class="sub">' + esc(p.hrp) + '</span></td><td>' + esc(p.phone) + '</td><td>' + fds(p.fu_date) + '</td><td>' + esc((p.fu_reason ? p.fu_reason + ' · ' : '') + lastPlan(p).slice(0, 80)) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="empty">Nobody is overdue.</p>') +
+    '<div class="acts">' + (L.overdue.length ? '<button class="btn alt sm" data-a="copyover">Copy call list</button>' : '') +
+    (can('admin') ? '<button class="btn alt sm" data-a="csv-p">Download patients CSV</button><button class="btn alt sm" data-a="csv-d">Download deliveries CSV</button><button class="btn alt sm" data-a="csv-v">Download visits CSV</button>' : '') + '</div>';
+}
+
+/* ---------- more ---------- */
+function vMore() {
+  var h = '<div class="card"><b>' + esc(S.user.name) + '</b> · ' + esc(S.user.role) + '<div class="acts"><button class="btn alt sm" data-a="pin">Change my PIN</button><button class="btn alt sm" data-a="logout">Sign out</button></div></div>';
+  if (can('admin')) {
+    h += '<h2>Admin</h2><div class="card"><div class="acts" style="margin:0">' +
+      '<button class="btn alt sm" data-a="users">People and PINs</button><button class="btn alt sm" data-a="m-risks">Risk list</button>' +
+      '<button class="btn alt sm" data-a="m-meds">Medicines</button><button class="btn alt sm" data-a="m-reasons">Visit reasons</button>' +
+      '<button class="btn alt sm" data-a="m-close">Close reasons</button><button class="btn alt sm" data-a="import">Carry-over from old apps</button></div></div>';
+  }
+  h += '<h2>Connection</h2><div class="card"><div class="note">Page ' + VERSION + ' · last change number ' + REV + ' · ' + (pending() ? pending() + ' entries waiting to save' : 'everything saved') + '</div>' +
+    '<div class="acts"><button class="btn alt sm" data-a="refresh">Reload everything from the sheet</button>' + (BUILT_IN_API ? '' : '<button class="btn alt sm" data-a="setapi">Change sheet link</button>') + '</div></div>';
+  return h;
+}
+
+/* ---------- patient card ---------- */
+function openPatient(id) {
+  var p = DB.Patients[id]; if (!p) return;
+  var vs = visitsOf(id), ds = delOf(id), ro = p.status !== 'active';
+  var log = J(p.fu_log, []);
+  var items = [];
+  vs.forEach(function (v) {
+    items.push({ d: v.date, h: '<div class="d">' + fd(v.date) + ' · GA ' + ga(p.lmp, v.date) + (v.created_by && !/^(HRP Tracker|Special Cases)$/.test(v.created_by) ? ' · ' + esc(v.created_by) : '') + '</div>' +
+      (J(v.tx, []).length ? '<div class="chips">' + chipsTx(v.tx) + '</div>' : (v.stopped === '1' ? '<div class="sub">Treatment stopped</div>' : '')) +
+      (v.plan ? '<div>' + esc(v.plan) + '</div>' : '') + (v.next ? '<div class="sub">Next: ' + fd(v.next) + (v.reason ? ' · ' + esc(v.reason) : '') + '</div>' : '') +
+      (J(v.legacy, {}).bp ? '<div class="sub">BP ' + esc(J(v.legacy, {}).bp) + '</div>' : '') +
+      (!ro && can('visit') ? '<button class="btn ghost sm" data-a="editvisit" data-id="' + esc(v.id) + '">Edit</button>' : '') });
+  });
+  ds.forEach(function (d) {
+    var b = J(d.babies, []);
+    items.push({ d: d.date, h: '<div class="d">' + fd(d.date) + ' · Delivery' + (d.ga ? ' at ' + esc(d.ga) : '') + '</div><div><b>' + esc(d.mode) + '</b>' + (d.place ? ' · ' + esc(d.place) : '') + (d.lscs_reason ? ' · ' + esc(d.lscs_reason) : '') + '</div>' +
+      b.map(function (x, i) { return '<div class="sub">Baby' + (b.length > 1 ? ' ' + (i + 1) : '') + ': ' + [x.sex, x.wt ? x.wt + ' g' : '', x.outcome, x.nicu && x.nicu !== 'No' ? 'NICU ' + x.nicu.replace(/^Yes - /, '') : ''].filter(Boolean).map(esc).join(' · ') + '</div>'; }).join('') +
+      (d.note ? '<div>' + esc(d.note) + '</div>' : '') + (can('delivery') && !(p.status === 'closed') ? '<button class="btn ghost sm" data-a="editdel" data-id="' + esc(d.id) + '">Edit</button>' : '') });
+  });
+  if (p.status === 'closed') items.push({ d: p.close_date, h: '<div class="d">' + fd(p.close_date) + ' · Closed</div><div><b>' + esc(p.close_reason) + '</b>' + (p.close_where ? ' · ' + esc(p.close_where) : '') + '</div>' + (p.close_note ? '<div>' + esc(p.close_note) + '</div>' : '') });
+  items.sort(function (a, b) { return a.d < b.d ? 1 : -1; });
+  var h = '<div class="sub">' + esc(p.hrp) + (p.src_ref && p.src_ref !== p.hrp ? ' · was ' + esc(p.src_ref) + ' in ' + esc(p.src) : '') + '</div>' +
+    '<div class="box"><div>' + (p.phone ? '<a href="tel:' + esc(p.phone) + '">📞 ' + esc(p.phone) + '</a> · ' : '') + 'G' + esc(p.g || '–') + ' P' + esc(p.p || '–') + ' A' + esc(p.a || '–') + ' L' + esc(p.l || '–') + (p.bg ? ' · ' + esc(p.bg) : '') + '</div>' +
+    '<div><b>' + (p.status === 'active' ? 'GA ' + ga(p.lmp) + ' · ' : '') + 'EDD ' + fd(p.edd) + '</b> · LMP ' + fd(p.lmp) + '</div>' +
+    '<div class="chips">' + chipsRisk(riskIds(p)) + (p.status === 'active' ? chipsTx(p.tx) : '') + '</div>' + (p.note ? '<div style="margin-top:6px;white-space:pre-wrap">' + esc(p.note) + '</div>' : '') + '</div>';
+  if (p.status === 'active') {
+    h += '<div class="box"><div class="sub">Follow-up</div><div><b>' + fuText(p) + '</b></div>' + (p.fu_hide && p.fu_hide > today() ? '<div class="sub">No answer: hidden from overdue until ' + fd(p.fu_hide) + '</div>' : '') +
+      (log.length ? '<details><summary class="sub">History (' + log.length + ')</summary>' + log.slice().reverse().map(function (l) { return '<div class="sub">' + esc(String(l.at || '').slice(0, 16)) + ' · ' + esc(l.by) + ': ' + esc(l.what) + '</div>'; }).join('') + '</details>' : '') + '</div>';
+    h += '<div class="acts">' + (can('visit') ? '<button class="btn" data-a="visit" data-id="' + esc(id) + '">+ Visit</button>' : '') +
+      '<button class="btn alt" data-a="newdate" data-id="' + esc(id) + '">📅 New date</button>' +
+      (can('delivery') ? '<button class="btn alt" data-a="deliver" data-id="' + esc(id) + '">Delivered</button>' : '') +
+      '<button class="btn alt" data-a="close" data-id="' + esc(id) + '">Close case</button>' +
+      (can('register') ? '<button class="btn alt" data-a="editpt" data-id="' + esc(id) + '">Edit</button>' : '') + '</div>';
+  } else if (can('admin')) {
+    h += '<div class="acts"><button class="btn alt" data-a="reopen" data-id="' + esc(id) + '">Reopen as active</button><button class="btn alt" data-a="editpt" data-id="' + esc(id) + '">Edit details</button></div>';
+  }
+  h += '<h2>History</h2>' + (items.length ? '<div class="tl">' + items.map(function (x) { return '<div class="it">' + x.h + '</div>'; }).join('') + '</div>' : '<p class="empty">No visits yet.</p>');
+  if (can('admin')) h += '<div class="acts" style="margin-top:16px"><button class="btn ghost sm" data-a="delpt" data-id="' + esc(id) + '" style="color:var(--rose)">Delete this patient</button></div>';
+  openSheet(p.name, h);
+}
+
+/* ---------- treatment picker ---------- */
+function txPicker(list, prefix) {
+  var meds = M('meds');
+  return '<div class="txl" id="' + prefix + 'list"></div>' +
+    '<div class="box"><div class="row2"><div><label for="' + prefix + 'med">Add medicine</label><select id="' + prefix + 'med"><option value="">Pick…</option>' +
+    meds.map(function (m) { return '<option>' + esc(m.name) + '</option>'; }).join('') + '<option value="__new">Other (type it)</option></select></div>' +
+    '<div id="' + prefix + 'otherw" hidden><label for="' + prefix + 'other">Medicine name</label><input id="' + prefix + 'other" autocomplete="off"></div></div>' +
+    '<div class="grp">Strength</div><div class="pick" id="' + prefix + 'st"></div><input id="' + prefix + 'stx" placeholder="or type a strength, e.g. 750 mg" autocomplete="off" style="margin-top:5px">' +
+    '<div class="grp">How often</div><div class="pick" id="' + prefix + 'fq">' + M('freqs').map(function (f) { return '<button type="button" data-v="' + esc(f) + '">' + esc(f) + '</button>'; }).join('') + '</div>' +
+    '<div class="acts"><button type="button" class="btn sm" id="' + prefix + 'add">Add to treatment</button></div></div>';
+}
+function wireTx(root, prefix, list, onChange) {
+  var cur = list.slice(), st = '', fq = '';
+  function draw() {
+    root.querySelector('#' + prefix + 'list').innerHTML = cur.length ? cur.map(function (t, i) { return '<span class="tx">' + esc(t) + '<button type="button" data-rm="' + i + '" aria-label="Remove">✕</button></span>'; }).join('') : '<span class="sub">No treatment</span>';
+    onChange(cur);
+  }
+  function strengths() {
+    var name = root.querySelector('#' + prefix + 'med').value, m = M('meds').filter(function (x) { return x.name === name; })[0];
+    root.querySelector('#' + prefix + 'otherw').hidden = name !== '__new';
+    root.querySelector('#' + prefix + 'st').innerHTML = (m ? m.strengths : []).map(function (s) { return '<button type="button" data-v="' + esc(s) + '">' + esc(s) + '</button>'; }).join('');
+    st = '';
+  }
+  root.querySelector('#' + prefix + 'med').addEventListener('change', strengths);
+  root.querySelector('#' + prefix + 'list').addEventListener('click', function (e) { var b = e.target.closest('[data-rm]'); if (b) { cur.splice(+b.dataset.rm, 1); draw(); } });
+  root.querySelector('#' + prefix + 'st').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st = b.classList.contains('on') ? '' : b.dataset.v; root.querySelectorAll('#' + prefix + 'st button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === st); }); });
+  root.querySelector('#' + prefix + 'fq').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; fq = b.classList.contains('on') ? '' : b.dataset.v; root.querySelectorAll('#' + prefix + 'fq button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === fq); }); });
+  root.querySelector('#' + prefix + 'add').addEventListener('click', function () {
+    var sel = root.querySelector('#' + prefix + 'med').value, name = sel === '__new' ? root.querySelector('#' + prefix + 'other').value.trim() : sel;
+    if (!name) { toast('Pick a medicine first', 'err'); return; }
+    var s = root.querySelector('#' + prefix + 'stx').value.trim() || st;
+    var line = [name, s, fq].filter(Boolean).join(' ');
+    cur = cur.filter(function (t) { return t.split(' ')[0].toLowerCase() !== name.split(' ')[0].toLowerCase(); }); cur.push(line);
+    if (sel === '__new' && can('admin')) {
+      var meds = M('meds').slice(); if (!meds.some(function (m) { return m.name.toLowerCase() === name.toLowerCase(); })) { meds.push({ name: name, strengths: s ? [s] : [] }); saveMaster('meds', meds, true); }
+    }
+    root.querySelector('#' + prefix + 'med').value = ''; root.querySelector('#' + prefix + 'stx').value = ''; strengths(); fq = '';
+    root.querySelectorAll('#' + prefix + 'fq button').forEach(function (x) { x.classList.remove('on'); });
+    sheetDirty = true; draw();
+  });
+  draw();
+  return function () { return cur.slice(); };
+}
+function riskPicker(sel) {
+  var groups = { high: 'High risk', moderate: 'Moderate', special: 'Special' };
+  return Object.keys(groups).map(function (g) {
+    return '<div class="grp">' + groups[g] + '</div><div class="pick">' + M('risks').filter(function (r) { return r.cat === g && !r.off; }).map(function (r) {
+      return '<button type="button" class="' + g + (sel.indexOf(r.id) >= 0 ? ' on' : '') + '" data-risk="' + esc(r.id) + '">' + esc(r.label) + '</button>'; }).join('') + '</div>';
+  }).join('') + sel.filter(function (id) { return !M('risks').some(function (r) { return r.id === id; }); }).map(function (id) { return '<span class="c special">' + esc(riskOf(id).label) + '</span>'; }).join('');
+}
+function wireRisk(root, sel) {
+  var cur = sel.slice();
+  root.querySelectorAll('[data-risk]').forEach(function (b) { b.addEventListener('click', function () { var id = b.dataset.risk, i = cur.indexOf(id); if (i >= 0) cur.splice(i, 1); else cur.push(id); b.classList.toggle('on', i < 0); sheetDirty = true; }); });
+  return function () { return cur.slice(); };
+}
+function reasonPicker(id, val) {
+  return '<div class="pick" id="' + id + '">' + M('reasons').map(function (r) { return '<button type="button" data-v="' + esc(r) + '" class="' + (val === r ? 'on' : '') + '">' + esc(r) + '</button>'; }).join('') + '</div>';
+}
+function wirePick(root, id, single) {
+  var v = (root.querySelector('#' + id + ' .on') || {}).dataset ? (root.querySelector('#' + id + ' .on') || { dataset: {} }).dataset.v || '' : '';
+  root.querySelector('#' + id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; v = b.classList.contains('on') ? '' : b.dataset.v; root.querySelectorAll('#' + id + ' button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === v); }); sheetDirty = true; });
+  return function () { return v; };
+}
+function stamp() { var d = new Date(); return ymd(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function setFollowUp(p, date, reason, mode, what) {
+  var log = J(p.fu_log, []);
+  var from = p.fu_mode === 'record' ? 'record only' : (p.fu_date || 'none'), to = mode === 'record' ? 'record only' : (date || 'none');
+  if (from !== to || (reason || '') !== (p.fu_reason || '')) log.push({ at: stamp(), by: S.user.name, what: (what ? what + ': ' : '') + from + ' → ' + to + (reason ? ' (' + reason + ')' : '') });
+  return { fu_date: mode === 'record' ? '' : (date || ''), fu_reason: mode === 'record' ? '' : (reason || ''), fu_mode: mode || '', fu_hide: '', fu_log: log.slice(-40) };
+}
+
+/* ---------- forms ---------- */
+function formPatient(id) {
+  var p = id ? DB.Patients[id] : null, isNew = !p;
+  var h = '<div class="row2"><div><label for="f_name">Name *</label><input id="f_name" value="' + esc(p ? p.name : '') + '" autocomplete="off"></div>' +
+    '<div><label for="f_phone">Mobile *</label><input id="f_phone" inputmode="numeric" maxlength="10" value="' + esc(p ? p.phone : '') + '" autocomplete="off"></div></div>' +
+    '<div class="row2"><div><label for="f_lmp">LMP *</label><input id="f_lmp" type="date" value="' + esc(p ? p.lmp : '') + '"></div><div><label>EDD · GA today</label><div id="f_edd" class="box" style="margin:0">—</div></div></div>' +
+    '<div class="row4">' + ['g', 'p', 'a', 'l'].map(function (k) { return '<div><label for="f_' + k + '">' + k.toUpperCase() + '</label><input id="f_' + k + '" inputmode="numeric" maxlength="2" value="' + esc(p ? p[k] : '') + '"></div>'; }).join('') + '</div>' +
+    '<label for="f_bg">Blood group</label><select id="f_bg">' + ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(function (b) { return '<option' + ((p ? p.bg : '') === b ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select>' +
+    (can('clinical') || isNew ? '<label>Risk (tap all that apply) *</label>' + riskPicker(p ? riskIds(p) : []) : '');
+  if (isNew) {
+    h += (can('clinical') ? '<label>Treatment today</label>' + txPicker([], 'n_') : '') +
+      '<label for="f_plan">Plan / note for this visit</label><textarea id="f_plan"></textarea>' +
+      '<div class="row2"><div><label for="f_next">Next visit</label><input id="f_next" type="date" min="' + today() + '"></div><div><label>Reason (optional)</label>' + reasonPicker('f_reason', '') + '</div></div>' +
+      '<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="f_record" type="checkbox" style="width:auto"> Record only, no follow-up needed</label>';
+  }
+  h += '<label for="f_note">Note (past births, other history)</label><textarea id="f_note">' + esc(p ? p.note : '') + '</textarea>' +
+    '<div class="acts"><button class="btn" id="f_save" type="button">' + (isNew ? 'Save patient' : 'Save changes') + '</button></div>';
+  openSheet(isNew ? 'New patient' : 'Edit ' + p.name, h, function (root) {
+    var getRisk = root.querySelector('[data-risk]') ? wireRisk(root, p ? riskIds(p) : []) : null;
+    var getTx = isNew && can('clinical') ? wireTx(root, 'n_', [], function () {}) : null;
+    var getReason = isNew ? wirePick(root, 'f_reason') : null;
+    var upd = function () { var l = root.querySelector('#f_lmp').value; root.querySelector('#f_edd').textContent = l ? fd(I.edd(l)) + ' · ' + ga(l) : '—'; };
+    root.querySelector('#f_lmp').addEventListener('change', upd); upd();
+    root.querySelector('#f_save').addEventListener('click', function () {
+      var v = function (k) { return root.querySelector('#f_' + k).value.trim(); };
+      var name = v('name'), ph = digits(v('phone')), lmp = v('lmp');
+      if (!name) return toast('Please enter the name', 'err');
+      if (!phoneOk(ph)) return toast('Please enter a 10-digit mobile number', 'err');
+      if (!lmp) return toast('Please enter the LMP', 'err');
+      if (lmp > today()) return toast('The LMP can\'t be in the future', 'err');
+      var risk = getRisk ? getRisk() : (p ? riskIds(p) : []);
+      if (isNew && !risk.length) return toast('Please tick at least one risk condition', 'err');
+      var dup = pts().filter(function (x) { return x.phone === ph && x.lmp === lmp && (!p || x.id !== p.id); })[0];
+      if (dup && !confirm(dup.name + ' (' + dup.hrp + ') already has this mobile and LMP. Save anyway?')) return;
+      var row = { name: name, phone: ph, lmp: lmp, edd: I.edd(lmp), g: v('g'), p: v('p'), a: v('a'), l: v('l'), bg: v('bg'), note: v('note'), risk: risk };
+      if (isNew) {
+        var tx = getTx ? getTx() : [], next = v('next'), rec = root.querySelector('#f_record').checked, why = getReason();
+        if (next && next < today()) return toast('The next visit date can\'t be in the past', 'err');
+        row.id = uid('P'); row.status = 'active'; row.tx = tx; row.src = 'New'; row.hrp = '';
+        Object.assign(row, setFollowUp({}, next, why, rec ? 'record' : '', 'Registered'));
+        put('Patients', row);
+        put('Visits', { id: uid('V'), pid: row.id, date: today(), risk: risk, tx: tx, stopped: '', plan: v('plan'), next: rec ? '' : next, reason: why, record: rec ? '1' : '' });
+        toast('Patient saved', 'ok');
+      } else { row.id = p.id; put('Patients', row); toast('Saved', 'ok'); }
+      closeSheet(true); render();
+    });
+  });
+}
+function formVisit(pid, vid) {
+  var p = DB.Patients[pid], v = vid ? DB.Visits[vid] : null; if (!p) return;
+  var vs = visitsOf(pid), last = vs[vs.length - 1];
+  var startTx = v ? J(v.tx, []) : J(p.tx, []);
+  var h = '<div class="sub">' + esc(p.hrp) + ' · EDD ' + fd(p.edd) + '</div>' +
+    '<div class="row2"><div><label for="v_date">Date</label><input id="v_date" type="date" max="' + today() + '" value="' + esc(v ? v.date : today()) + '"></div><div><label>GA</label><div class="box" style="margin:0" id="v_ga"></div></div></div>' +
+    '<label>Risk (carried, tap to change)</label>' + riskPicker(v && J(v.risk, []).length ? J(v.risk, []) : riskIds(p)) +
+    '<label>Treatment (carried from last visit)</label>' + txPicker(startTx, 'v_') +
+    '<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="v_stop" type="checkbox" style="width:auto"' + (v && v.stopped === '1' ? ' checked' : '') + '> Stop all treatment from this visit</label>' +
+    '<label for="v_plan">Plan / note</label><textarea id="v_plan">' + esc(v ? v.plan : '') + '</textarea>' +
+    '<div class="row2"><div><label for="v_next">Next visit</label><input id="v_next" type="date" value="' + esc(v ? v.next : '') + '"></div><div><label>Reason (optional)</label>' + reasonPicker('v_reason', v ? v.reason : '') + '</div></div>' +
+    '<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="v_record" type="checkbox" style="width:auto"' + ((v ? v.record === '1' : p.fu_mode === 'record') ? ' checked' : '') + '> Record only, no follow-up needed</label>' +
+    '<div class="acts"><button class="btn" id="v_save" type="button">Save visit</button>' + (v && can('admin') ? '<button class="btn alt" id="v_del" type="button">Delete visit</button>' : '') + '</div>';
+  openSheet((v ? 'Edit visit · ' : 'Visit · ') + p.name, h, function (root) {
+    var getRisk = wireRisk(root, v && J(v.risk, []).length ? J(v.risk, []) : riskIds(p));
+    var getTx = wireTx(root, 'v_', startTx, function () {});
+    var getReason = wirePick(root, 'v_reason');
+    var upd = function () { root.querySelector('#v_ga').textContent = ga(p.lmp, root.querySelector('#v_date').value || today()); };
+    root.querySelector('#v_date').addEventListener('change', upd); upd();
+    root.querySelector('#v_save').addEventListener('click', function () {
+      var date = root.querySelector('#v_date').value, next = root.querySelector('#v_next').value, rec = root.querySelector('#v_record').checked, stop = root.querySelector('#v_stop').checked;
+      if (!date) return toast('Please enter the visit date', 'err');
+      if (date > today()) return toast('The visit date can\'t be in the future', 'err');
+      if (next && next <= date) return toast('The next visit should be after the visit date', 'err');
+      var tx = stop ? [] : getTx(), risk = getRisk(), why = getReason();
+      var row = { id: v ? v.id : uid('V'), pid: pid, date: date, risk: risk, tx: tx, stopped: stop ? '1' : '', plan: root.querySelector('#v_plan').value.trim(), next: rec ? '' : next, reason: why, record: rec ? '1' : '' };
+      put('Visits', row);
+      var latest = visitsOf(pid).slice(-1)[0];
+      if (!latest || latest.id === row.id) {
+        var upd2 = { id: pid, risk: risk, tx: tx };
+        Object.assign(upd2, setFollowUp(p, rec ? '' : next, why, rec ? 'record' : '', 'Visit ' + fds(date)));
+        put('Patients', upd2);
+      }
+      toast('Visit saved', 'ok'); closeSheet(true); render();
+    });
+    if (root.querySelector('#v_del')) root.querySelector('#v_del').addEventListener('click', function () {
+      if (!confirm('Delete this visit? The follow-up date stays as it is.')) return;
+      put('Visits', { id: v.id, del: '1' }); closeSheet(true); openPatient(pid);
+    });
+  });
+}
+function formDelivery(pid, did) {
+  var p = DB.Patients[pid], d = did ? DB.Deliveries[did] : null; if (!p) return;
+  var babies = d ? J(d.babies, []) : [{}];
+  var modes = M('modes').slice(); if (d && d.mode && modes.indexOf(d.mode) < 0) modes.push(d.mode);
+  var place = d ? d.place : 'Care & Cure';
+  var babyHtml = function (n) {
+    var o = ''; for (var i = 0; i < n; i++) {
+      var b = babies[i] || {};
+      o += '<div class="box"><b>Baby' + (n > 1 ? ' ' + (i + 1) : '') + '</b><div class="row2"><div><label>Sex</label><select data-b="sex" data-i="' + i + '">' + ['', 'Male', 'Female', 'Ambiguous'].map(function (s) { return '<option' + (b.sex === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
+        '<div><label>Weight (grams)</label><input data-b="wt" data-i="' + i + '" inputmode="numeric" value="' + esc(b.wt || '') + '" placeholder="e.g. 2450"></div></div>' +
+        '<div class="row2"><div><label>Outcome</label><select data-b="outcome" data-i="' + i + '">' + M('outcomes').concat(b.outcome && M('outcomes').indexOf(b.outcome) < 0 ? [b.outcome] : []).map(function (s) { return '<option' + ((b.outcome || 'Live birth') === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label>NICU</label><select data-b="nicu" data-i="' + i + '">' + M('nicu').concat(b.nicu && M('nicu').indexOf(b.nicu) < 0 ? [b.nicu] : []).map(function (s) { return '<option' + ((b.nicu || 'No') === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></div></div></div>';
+    } return o;
+  };
+  var h = '<div class="sub">' + esc(p.hrp) + ' · EDD ' + fd(p.edd) + '</div>' +
+    '<div class="row2"><div><label for="d_date">Date *</label><input id="d_date" type="date" max="' + today() + '" value="' + esc(d ? d.date : today()) + '"></div><div><label>GA at delivery</label><div class="box" style="margin:0" id="d_ga"></div></div></div>' +
+    '<label for="d_mode">Mode *</label><select id="d_mode"><option value="">Pick…</option>' + modes.map(function (m) { return '<option' + (d && d.mode === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
+    '<div id="d_lw"><label for="d_lscs">Reason for LSCS (optional)</label><input id="d_lscs" value="' + esc(d ? d.lscs_reason : '') + '" autocomplete="off"></div>' +
+    '<label>Babies</label><div class="pick" id="d_n">' + [1, 2, 3].map(function (n) { return '<button type="button" data-v="' + n + '" class="' + (babies.length === n ? 'on' : '') + '">' + ['Single', 'Twins', 'Triplets'][n - 1] + '</button>'; }).join('') + '</div>' +
+    '<div id="d_babies">' + babyHtml(babies.length) + '</div>' +
+    '<label for="d_place">Place</label><input id="d_place" value="' + esc(place) + '" list="d_places" autocomplete="off"><datalist id="d_places"><option>Care & Cure</option></datalist>' +
+    '<label for="d_note">Note (optional)</label><textarea id="d_note">' + esc(d ? d.note : '') + '</textarea>' +
+    '<div class="acts"><button class="btn" id="d_save" type="button">Save delivery</button>' + (d && can('admin') ? '<button class="btn alt" id="d_del" type="button">Delete delivery</button>' : '') + '</div>';
+  openSheet((d ? 'Edit delivery · ' : 'Delivery · ') + p.name, h, function (root) {
+    var n = babies.length;
+    var collect = function () { root.querySelectorAll('[data-b]').forEach(function (el) { var i = +el.dataset.i; babies[i] = babies[i] || {}; babies[i][el.dataset.b] = el.value.trim(); }); };
+    root.querySelector('#d_n').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; collect(); n = +b.dataset.v; root.querySelectorAll('#d_n button').forEach(function (x) { x.classList.toggle('on', +x.dataset.v === n); }); root.querySelector('#d_babies').innerHTML = babyHtml(n); });
+    var upd = function () { root.querySelector('#d_ga').textContent = ga(p.lmp, root.querySelector('#d_date').value || today()); root.querySelector('#d_lw').hidden = !/LSCS/.test(root.querySelector('#d_mode').value); };
+    root.querySelector('#d_date').addEventListener('change', upd); root.querySelector('#d_mode').addEventListener('change', upd); upd();
+    root.querySelector('#d_save').addEventListener('click', function () {
+      collect();
+      var date = root.querySelector('#d_date').value, mode = root.querySelector('#d_mode').value;
+      if (!date) return toast('Please enter the delivery date', 'err');
+      if (date > today()) return toast('The delivery date can\'t be in the future', 'err');
+      if (!mode) return toast('Please pick the mode of delivery', 'err');
+      var bs = babies.slice(0, n).map(function (b) { var w = String(b.wt || '').replace(/[^0-9.]/g, ''); w = w ? String(Math.round(Number(w) < 10 ? Number(w) * 1000 : Number(w))) : ''; return { sex: b.sex || '', wt: w, outcome: b.outcome || 'Live birth', nicu: b.nicu || 'No' }; });
+      if (bs.some(function (b) { return b.wt && (Number(b.wt) < 200 || Number(b.wt) > 6000); }) && !confirm('A baby weight looks unusual. Save anyway?')) return;
+      put('Deliveries', { id: d ? d.id : uid('D'), pid: pid, date: date, ga: ga(p.lmp, date) === '—' ? '' : ga(p.lmp, date), mode: mode, babies: bs, place: root.querySelector('#d_place').value.trim(), lscs_reason: /LSCS/.test(mode) ? root.querySelector('#d_lscs').value.trim() : '', note: root.querySelector('#d_note').value.trim() });
+      if (p.status !== 'delivered') { var u = { id: pid, status: 'delivered' }; Object.assign(u, setFollowUp(p, '', '', '', 'Delivered')); put('Patients', u); }
+      toast('Delivery saved. ' + p.name + ' moves to the archive.', 'ok'); closeSheet(true); render();
+    });
+    if (root.querySelector('#d_del')) root.querySelector('#d_del').addEventListener('click', function () {
+      if (!confirm('Delete this delivery record? If it was the only one, the patient becomes active again.')) return;
+      put('Deliveries', { id: d.id, del: '1' });
+      if (!delOf(pid).length) put('Patients', { id: pid, status: 'active' });
+      closeSheet(true); render();
+    });
+  });
+}
+function formClose(pid) {
+  var p = DB.Patients[pid]; if (!p) return;
+  var h = '<div class="sub">' + esc(p.hrp) + ' · EDD ' + fd(p.edd) + '</div><label>Reason *</label><div class="pick" id="c_r">' + M('closeReasons').map(function (r) { return '<button type="button" data-v="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' +
+    '<div class="row2"><div><label for="c_date">Date</label><input id="c_date" type="date" max="' + today() + '" value="' + today() + '"></div><div><label for="c_where">Where (if known)</label><input id="c_where" autocomplete="off"></div></div>' +
+    '<label for="c_note">Note</label><textarea id="c_note"></textarea><div class="acts"><button class="btn red" id="c_save" type="button">Close case</button></div><p class="note">The case moves to the archive. ' + (can('admin') ? 'You can reopen it there.' : 'The admin can reopen it.') + '</p>';
+  openSheet('Close case · ' + p.name, h, function (root) {
+    var getR = wirePick(root, 'c_r');
+    root.querySelector('#c_save').addEventListener('click', function () {
+      var r = getR(); if (!r) return toast('Please pick a reason', 'err');
+      var u = { id: pid, status: 'closed', close_date: root.querySelector('#c_date').value || today(), close_reason: r, close_where: root.querySelector('#c_where').value.trim(), close_note: root.querySelector('#c_note').value.trim() };
+      Object.assign(u, setFollowUp(p, '', '', '', 'Closed: ' + r)); put('Patients', u);
+      toast('Case closed', 'ok'); closeSheet(true); render();
+    });
+  });
+}
+function formNewDate(pid) {
+  var p = DB.Patients[pid]; if (!p) return;
+  var h = '<div class="sub">' + esc(p.hrp) + ' · now: ' + fuText(p) + '</div><label for="n_date">New follow-up date *</label><input id="n_date" type="date" min="' + today() + '" value="' + esc(p.fu_date && p.fu_date >= today() ? p.fu_date : '') + '">' +
+    '<label>Reason (optional)</label>' + reasonPicker('n_r', p.fu_reason) +
+    '<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="n_rec" type="checkbox" style="width:auto"' + (p.fu_mode === 'record' ? ' checked' : '') + '> Record only, no follow-up needed</label>' +
+    '<div class="acts"><button class="btn" id="n_save" type="button">Save</button></div>';
+  openSheet('Follow-up · ' + p.name, h, function (root) {
+    var getR = wirePick(root, 'n_r');
+    root.querySelector('#n_save').addEventListener('click', function () {
+      var d = root.querySelector('#n_date').value, rec = root.querySelector('#n_rec').checked;
+      if (!rec && !d) return toast('Please pick a date, or tick record only', 'err');
+      if (!rec && d < today()) return toast('The date can\'t be in the past', 'err');
+      var u = { id: pid }; Object.assign(u, setFollowUp(p, d, getR(), rec ? 'record' : '', 'New date')); put('Patients', u);
+      toast('Follow-up saved', 'ok'); closeSheet(true); render();
+    });
+  });
+}
+function noAnswer(pid) {
+  var p = DB.Patients[pid]; if (!p) return;
+  var log = J(p.fu_log, []), tries = log.filter(function (l) { return /^No answer/.test(l.what) && String(l.at).slice(0, 10) >= addDays(today(), -14); }).length + 1;
+  log.push({ at: stamp(), by: S.user.name, what: 'No answer (call ' + tries + '), hidden 3 days' });
+  put('Patients', { id: pid, fu_hide: addDays(today(), 3), fu_log: log.slice(-40) });
+  toast(tries >= 3 ? 'No answer ' + tries + ' times in 2 weeks. You may want to close the case.' : 'Logged. Hidden from overdue for 3 days.', tries >= 3 ? 'err' : 'ok');
+  render();
+}
+
+/* ---------- admin: masters, users, import ---------- */
+function saveMaster(key, value, quiet) {
+  MS[key] = value; saveCache();
+  return call('saveMaster', { key: key, value: value }).then(function (r) { MS = r.masters; saveCache(); if (!quiet) toast('List saved', 'ok'); }, function (e) { toast('List not saved: ' + e.message, 'err'); });
+}
+function listEditor(key, title, hint) {
+  var arr = M(key).slice();
+  var h = '<p class="note">' + esc(hint) + '</p><textarea id="le" style="min-height:220px">' + esc(arr.join('\n')) + '</textarea><div class="acts"><button class="btn" id="le_s" type="button">Save list</button></div>';
+  openSheet(title, h, function (root) { root.querySelector('#le_s').addEventListener('click', function () { var v = root.querySelector('#le').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (!v.length) return toast('The list can\'t be empty', 'err'); saveMaster(key, v); closeSheet(true); }); });
+}
+function riskEditor() {
+  var arr = M('risks').map(function (r) { return Object.assign({}, r); });
+  var draw = function () {
+    return arr.map(function (r, i) { return '<div class="row2" style="align-items:center;margin-bottom:4px"><input data-rl="' + i + '" value="' + esc(r.label) + '"><select data-rc="' + i + '">' + ['high', 'moderate', 'special', 'off'].map(function (c) { return '<option value="' + c + '"' + ((r.off ? 'off' : r.cat) === c ? ' selected' : '') + '>' + { high: 'High risk', moderate: 'Moderate', special: 'Special', off: 'Hidden' }[c] + '</option>'; }).join('') + '</select></div>'; }).join('');
+  };
+  openSheet('Risk list', '<p class="note">Rename a condition or change its group. Hidden conditions stay on old records but are not offered.</p><div id="rk">' + draw() + '</div><div class="row2"><input id="rk_new" placeholder="New condition"><button class="btn alt" id="rk_add" type="button">Add</button></div><div class="acts"><button class="btn" id="rk_s" type="button">Save list</button></div>', function (root) {
+    var read = function () { root.querySelectorAll('[data-rl]').forEach(function (el) { arr[+el.dataset.rl].label = el.value.trim() || arr[+el.dataset.rl].label; }); root.querySelectorAll('[data-rc]').forEach(function (el) { var r = arr[+el.dataset.rc]; if (el.value === 'off') r.off = true; else { r.off = false; r.cat = el.value; } }); };
+    root.querySelector('#rk_add').addEventListener('click', function () { read(); var l = root.querySelector('#rk_new').value.trim(); if (!l) return; arr.push({ id: 'r_' + Date.now().toString(36), label: l, cat: 'high' }); root.querySelector('#rk').innerHTML = draw(); root.querySelector('#rk_new').value = ''; });
+    root.querySelector('#rk_s').addEventListener('click', function () { read(); saveMaster('risks', arr); closeSheet(true); });
+  });
+}
+function medEditor() {
+  var arr = M('meds');
+  var txt = arr.map(function (m) { return m.name + (m.strengths.length ? ': ' + m.strengths.join(', ') : ''); }).join('\n');
+  openSheet('Medicines', '<p class="note">One medicine a line. After a colon, the strengths to offer as taps, separated by commas. Example: Metformin: 250 mg, 500 mg</p><textarea id="md" style="min-height:260px">' + esc(txt) + '</textarea><div class="acts"><button class="btn" id="md_s" type="button">Save list</button></div>', function (root) {
+    root.querySelector('#md_s').addEventListener('click', function () {
+      var v = root.querySelector('#md').value.split('\n').map(function (l) { l = l.trim(); if (!l) return null; var i = l.indexOf(':'); return i < 0 ? { name: l, strengths: [] } : { name: l.slice(0, i).trim(), strengths: l.slice(i + 1).split(',').map(function (s) { return s.trim(); }).filter(Boolean) }; }).filter(Boolean);
+      if (!v.length) return toast('The list can\'t be empty', 'err'); saveMaster('meds', v); closeSheet(true);
+    });
+  });
+}
+function usersView() {
+  openSheet('People and PINs', '<p class="empty">Loading…</p>', function () {
+    call('users').then(drawUsers, function (e) { $('sheet').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+  });
+}
+function drawUsers(list) {
+  var h = list.map(function (u) { return '<div class="card"><b>' + esc(u.name) + '</b> · ' + esc(u.role) + ' · ' + esc(u.phone) + (u.status !== 'active' ? ' · <span class="err">inactive</span>' : '') + '<div class="acts"><button class="btn alt sm" data-u="' + esc(u.user_id) + '">Edit or reset PIN</button></div></div>'; }).join('') +
+    '<button class="btn" data-u="" type="button">+ Add a person</button><p class="note">Admin: everything. Doctor: patients, visits, risk and treatment, deliveries, reports. Staff: register, follow-up calls, delivery, close; no risk or treatment changes.</p>';
+  openSheet('People and PINs', h, function (root) {
+    root.querySelectorAll('[data-u]').forEach(function (b) { b.addEventListener('click', function () { userForm(list.filter(function (u) { return u.user_id === b.dataset.u; })[0] || {}); }); });
+  });
+}
+function userForm(u) {
+  var h = '<label for="u_n">Name</label><input id="u_n" value="' + esc(u.name || '') + '"><label for="u_p">Mobile</label><input id="u_p" inputmode="numeric" maxlength="10" value="' + esc(u.phone || '') + '">' +
+    '<div class="row2"><div><label for="u_r">Role</label><select id="u_r">' + ['doctor', 'staff', 'admin'].map(function (r) { return '<option' + (u.role === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div>' +
+    '<div><label for="u_s">Status</label><select id="u_s"><option value="active">active</option><option value="inactive"' + (u.status === 'inactive' ? ' selected' : '') + '>inactive</option></select></div></div>' +
+    '<label for="u_pin">' + (u.user_id ? 'New PIN (leave empty to keep)' : 'PIN (4 to 6 digits)') + '</label><input id="u_pin" inputmode="numeric" maxlength="6" type="password" autocomplete="new-password">' +
+    '<div class="acts"><button class="btn" id="u_s2" type="button">Save</button></div>';
+  openSheet(u.user_id ? 'Edit ' + u.name : 'Add a person', h, function (root) {
+    root.querySelector('#u_s2').addEventListener('click', function () {
+      var b = this; b.disabled = true;
+      call('saveUser', { user: { user_id: u.user_id || '', name: root.querySelector('#u_n').value, phone: root.querySelector('#u_p').value, role: root.querySelector('#u_r').value, status: root.querySelector('#u_s').value, pin: root.querySelector('#u_pin').value } })
+        .then(function (list) { toast('Saved', 'ok'); drawUsers(list); }, function (e) { b.disabled = false; toast(e.message, 'err'); });
+    });
+  });
+}
+function pinForm() {
+  openSheet('Change my PIN', '<label for="pn_o">Current PIN</label><input id="pn_o" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"><label for="pn_n">New PIN (4 to 6 digits)</label><input id="pn_n" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"><div class="acts"><button class="btn" id="pn_s" type="button">Change PIN</button></div><p class="note">You will sign in again with the new PIN on every device.</p>', function (root) {
+    root.querySelector('#pn_s').addEventListener('click', function () {
+      call('changePin', { old_pin: root.querySelector('#pn_o').value, new_pin: root.querySelector('#pn_n').value }).then(function () { toast('PIN changed. Please sign in again.', 'ok'); closeSheet(true); S = null; lsSet(LS.sess, null); showLogin(); }, function (e) { toast(e.message, 'err'); });
+    });
+  });
+}
+function importView() {
+  var h = '<p>Choose the two backup files saved on 31 Dec: the HRP Tracker backup and the Special Cases backup. Nothing is sent until you press Import.</p>' +
+    '<label for="im_a">HRP Tracker backup (.json)</label><input id="im_a" type="file" accept=".json,application/json"><label for="im_b">Special Cases backup (.json)</label><input id="im_b" type="file" accept=".json,application/json">' +
+    '<div id="im_r"></div>';
+  openSheet('Carry-over from old apps', h, function (root) {
+    var A = null, B = null;
+    var read = function (f) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { try { ok(JSON.parse(r.result)); } catch (e) { no(e); } }; r.onerror = no; r.readAsText(f); }); };
+    var go = function () {
+      if (!A || !B) return;
+      if (!A.patients || !B.cases) { root.querySelector('#im_r').innerHTML = '<p class="err">These don\'t look like the two backups. The first needs patients, the second needs cases.</p>'; return; }
+      var res = I.build(A, B, today()), c = res.report.counts;
+      var mm = Object.keys(res.report.medMap).length;
+      root.querySelector('#im_r').innerHTML = '<div class="box"><b>' + c.patients + ' patients</b> (' + c.fromV8 + ' from HRP Tracker, ' + c.fromSC + ' from Special Cases)<br>' +
+        c.active + ' active (' + c.recordOnly + ' record only) · ' + c.delivered + ' delivered · ' + c.closed + ' closed<br>' + c.visits + ' visits · ' + c.deliveries + ' deliveries</div>' +
+        '<div class="box"><b>Before import, please note</b><ul>' + res.report.merged.map(function (m) { return '<li>' + esc(m.hrp) + ' is also Special Cases #' + esc(m.sc) + ': joined as one patient.</li>'; }).join('') +
+        res.report.dupDeliveries.map(function (d) { return '<li>' + esc(d.hrp) + ' has two deliveries; kept ' + fd(d.kept) + ', set aside ' + fd(d.dropped) + '.</li>'; }).join('') +
+        res.report.checks.map(function (d) { return '<li>' + esc(d.hrp) + ': ' + esc(d.why) + '.</li>'; }).join('') +
+        '<li>' + mm + ' medicine spellings tidied to one name each.</li><li>A record you have already changed in this app is never overwritten by a second import.</li></ul></div>' +
+        '<div class="acts"><button class="btn" id="im_go" type="button">Import</button></div><div id="im_p" class="note"></div>';
+      root.querySelector('#im_go').addEventListener('click', function () {
+        var btn = this; btn.disabled = true;
+        var items = [];
+        res.patients.forEach(function (r) { items.push({ tab: 'Patients', row: r }); });
+        res.visits.forEach(function (r) { items.push({ tab: 'Visits', row: r }); });
+        res.deliveries.forEach(function (r) { items.push({ tab: 'Deliveries', row: r }); });
+        var done = 0, skipped = 0, batches = []; for (var i = 0; i < items.length; i += 250) batches.push(items.slice(i, i + 250));
+        var next = function () {
+          if (!batches.length) { root.querySelector('#im_p').textContent = 'Imported ' + done + ' records' + (skipped ? ', kept ' + skipped + ' you had already changed' : '') + '. Loading…'; return pull(true).then(function () { toast('Carry-over done', 'ok'); closeSheet(true); VIEW = 'today'; render(); }); }
+          var b = batches.shift();
+          root.querySelector('#im_p').textContent = 'Sending ' + (done + 1) + ' to ' + (done + b.length) + ' of ' + items.length + '…';
+          return call('import', { items: b }, 120000).then(function (r) { done += b.length; skipped += (r.skipped || []).length; return next(); }, function (e) { btn.disabled = false; root.querySelector('#im_p').innerHTML = '<span class="err">Stopped: ' + esc(e.message) + '. Press Import again; records already sent are not doubled.</span>'; });
+        };
+        next();
+      });
+    };
+    root.querySelector('#im_a').addEventListener('change', function () { read(this.files[0]).then(function (j) { A = j; go(); }, function () { toast('That file could not be read', 'err'); }); });
+    root.querySelector('#im_b').addEventListener('change', function () { read(this.files[0]).then(function (j) { B = j; go(); }, function () { toast('That file could not be read', 'err'); }); });
+  });
+}
+function csv(rows) { return rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n'); }
+function download(name, text) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function exportCsv(kind) {
+  var pm = {}; pts().forEach(function (p) { pm[p.id] = p; });
+  if (kind === 'p') download('HRP_patients_' + today() + '.csv', csv([['HRP', 'Name', 'Mobile', 'LMP', 'EDD', 'G', 'P', 'A', 'L', 'Blood group', 'Risk', 'Treatment', 'Status', 'Next visit', 'Closed reason', 'Source', 'Registered']].concat(pts().map(function (p) { return [p.hrp, p.name, p.phone, p.lmp, p.edd, p.g, p.p, p.a, p.l, p.bg, riskIds(p).map(function (r) { return riskOf(r).label; }).join('; '), J(p.tx, []).join('; '), p.status, p.fu_mode === 'record' ? 'record only' : p.fu_date, p.close_reason, p.src_ref || p.src, String(p.created_on || '').slice(0, 10)]; }))));
+  if (kind === 'd') download('HRP_deliveries_' + today() + '.csv', csv([['HRP', 'Name', 'Date', 'GA', 'Mode', 'Babies', 'Sex', 'Weight g', 'Outcome', 'NICU', 'Place', 'LSCS reason', 'Note']].concat(live('Deliveries').filter(function (d) { return pm[d.pid]; }).map(function (d) { var b = J(d.babies, []), p = pm[d.pid]; return [p.hrp, p.name, d.date, d.ga, d.mode, b.length, b.map(function (x) { return x.sex; }).join(' / '), b.map(function (x) { return x.wt; }).join(' / '), b.map(function (x) { return x.outcome; }).join(' / '), b.map(function (x) { return x.nicu; }).join(' / '), d.place, d.lscs_reason, d.note]; }))));
+  if (kind === 'v') download('HRP_visits_' + today() + '.csv', csv([['HRP', 'Name', 'Date', 'GA', 'Treatment', 'Plan', 'Next', 'Reason']].concat(live('Visits').filter(function (v) { return pm[v.pid]; }).map(function (v) { var p = pm[v.pid]; return [p.hrp, p.name, v.date, ga(p.lmp, v.date), J(v.tx, []).join('; '), v.plan, v.next, v.reason]; }))));
+}
+
+/* ---------- sign-in and setup ---------- */
+function showSetup() {
+  $('hdr').hidden = true;
+  $('main').innerHTML = '<div class="login"><h2>Connect the sheet</h2><p class="note">Paste the web app link of the HRP Tracker sheet. It ends in /exec. You do this once on each phone.</p><label for="api">Sheet link</label><input id="api" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"><div class="acts"><button class="btn" id="api_s" type="button">Connect</button></div><p id="api_m" class="note"></p></div>';
+  $('api_s').addEventListener('click', function () {
+    var v = $('api').value.trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)) { $('api_m').innerHTML = '<span class="err">That doesn\'t look like a sheet web app link ending in /exec.</span>'; return; }
+    API = v; $('api_m').textContent = 'Checking…';
+    call('ping').then(function () { lsSet(LS.api, v); showLogin(); }, function (e) { API = ''; $('api_m').innerHTML = '<span class="err">The link did not answer: ' + esc(e.message) + '</span>'; });
+  });
+}
+function showLogin() {
+  $('hdr').hidden = true; closeSheet(true);
+  $('main').innerHTML = '<div class="login"><h2>HRP Tracker</h2><p class="note">Care &amp; Cure · sign in with your mobile and PIN</p>' +
+    '<label for="lg_p">Mobile</label><input id="lg_p" inputmode="numeric" maxlength="10" autocomplete="username"><label for="lg_n">PIN</label><input id="lg_n" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">' +
+    '<div class="acts"><button class="btn" id="lg_s" type="button">Sign in</button></div><p id="lg_m" class="note"></p>' + (pending() ? '<p class="warn">' + pending() + ' entries on this phone are waiting to be saved. They are sent after you sign in.</p>' : '') + '</div>';
+  var go = function () {
+    var b = $('lg_s'); b.disabled = true; $('lg_m').textContent = 'Signing in…';
+    call('login', { phone: digits($('lg_p').value), pin: $('lg_n').value }).then(function (r) {
+      var sameUser = lsGet(LS.cache, {}) && (lsGet(LS.cache, {}) || {}).user === r.user.user_id;
+      S = { token: r.session, user: r.user }; lsSet(LS.sess, S);
+      if (!sameUser) { DB = { Patients: {}, Visits: {}, Deliveries: {} }; REV = 0; MS = {}; }
+      start();
+    }, function (e) { b.disabled = false; $('lg_m').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; });
+  };
+  $('lg_s').addEventListener('click', go);
+  $('lg_n').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+}
+function start() {
+  $('hdr').hidden = false;
+  loadCache();
+  render();
+  if (pending()) flush();
+  pull(!REV).then(function () { if (!REV) render(); });
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (t.closest('[data-stop]')) { e.stopPropagation(); return; }
+  var v = t.closest('[data-view]'); if (v) { VIEW = v.dataset.view; lsSet(LS.view, VIEW); UI.calDay = ''; render(); return; }
+  var j = t.closest('[data-jump]'); if (j) { var g = j.dataset.jump; if (g === 'patients') { VIEW = 'patients'; render(); } else { var el = $(g); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  var fl = t.closest('[data-filter]'); if (fl) { UI.filter = fl.dataset.filter; render(); return; }
+  var af = t.closest('[data-afilter]'); if (af) { UI.af = af.dataset.afilter; render(); return; }
+  var rp = t.closest('[data-rp]'); if (rp) { UI.rp = rp.dataset.rp; render(); return; }
+  var mo = t.closest('[data-mon]'); if (mo) { var n = +mo.dataset.mon; if (!n) UI.calMonth = today().slice(0, 7); else { var d = new Date(UI.calMonth + '-01T00:00:00'); d.setMonth(d.getMonth() + n); UI.calMonth = ymd(d).slice(0, 7); } UI.calDay = ''; render(); return; }
+  var dy = t.closest('[data-day]'); if (dy) { UI.calDay = dy.dataset.day; render(); return; }
+  var a = t.closest('[data-a]');
+  if (a) {
+    e.stopPropagation();
+    var id = a.dataset.id, act = a.dataset.a;
+    if (act === 'newpt') formPatient();
+    else if (act === 'editpt') formPatient(id);
+    else if (act === 'came' || act === 'visit') formVisit(id);
+    else if (act === 'editvisit') { var vv = DB.Visits[id]; formVisit(vv.pid, id); }
+    else if (act === 'deliver') formDelivery(id);
+    else if (act === 'editdel') { var dd = DB.Deliveries[id]; formDelivery(dd.pid, id); }
+    else if (act === 'close') formClose(id);
+    else if (act === 'newdate') formNewDate(id);
+    else if (act === 'noans') noAnswer(id);
+    else if (act === 'reopen') { if (confirm('Reopen this patient as active?')) { var p0 = DB.Patients[id]; var u0 = { id: id, status: 'active', close_date: '', close_reason: '', close_where: '', close_note: '' }; var lg = J(p0.fu_log, []); lg.push({ at: stamp(), by: S.user.name, what: 'Reopened' }); u0.fu_log = lg; put('Patients', u0); closeSheet(true); openPatient(id); } }
+    else if (act === 'delpt') { if (confirm('Delete this patient and hide all her records? This is for wrong or duplicate entries.')) { put('Patients', { id: id, del: '1' }); closeSheet(true); render(); } }
+    else if (act === 'logout') { if (pending() && !confirm(pending() + ' entries are not saved yet. Sign out anyway? They stay on this phone.')) return; call('logout').catch(function () {}); S = null; lsSet(LS.sess, null); showLogin(); }
+    else if (act === 'pin') pinForm();
+    else if (act === 'users') usersView();
+    else if (act === 'm-risks') riskEditor();
+    else if (act === 'm-meds') medEditor();
+    else if (act === 'm-reasons') listEditor('reasons', 'Visit reasons', 'One reason a line. These are the optional taps beside the next visit date.');
+    else if (act === 'm-close') listEditor('closeReasons', 'Close reasons', 'One reason a line.');
+    else if (act === 'import') importView();
+    else if (act === 'refresh') { REV = 0; pull(true).then(function () { toast('Reloaded from the sheet', 'ok'); render(); }); }
+    else if (act === 'setapi') { if (confirm('Change the sheet link on this phone?')) { lsSet(LS.api, ''); API = ''; S = null; lsSet(LS.sess, null); showSetup(); } }
+    else if (act === 'copyover') { var L = lists(); var txt = L.overdue.map(function (p) { return p.name + ' · ' + p.phone + ' · due ' + fds(p.fu_date) + (p.fu_reason ? ' · ' + p.fu_reason : ''); }).join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('Copied', 'ok'); }, function () { toast('Copy did not work on this phone', 'err'); }); }
+    else if (act.indexOf('csv-') === 0) exportCsv(act.slice(4));
+    return;
+  }
+  var o = t.closest('[data-open]'); if (o) { openPatient(o.dataset.open); return; }
+  if (t.closest('#sync')) { if (pending()) { SY.tries = 0; clearTimeout(SY.timer); SY.timer = null; flush(); toast(SY.err ? 'Trying again: ' + SY.err : 'Saving…', SY.err ? 'err' : ''); } else toast('Everything is saved to the Google Sheet', 'ok'); }
+});
+document.addEventListener('input', function (e) {
+  if (e.target.id === 'q') { UI.q = e.target.value; var pos = e.target.selectionStart; render(); var q = $('q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} }
+  if (e.target.id === 'aq') { UI.aq = e.target.value; var p2 = e.target.selectionStart; render(); var q2 = $('aq'); q2.focus(); try { q2.setSelectionRange(p2, p2); } catch (x) {} }
+});
+
+/* ---------- boot ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+if (!API) showSetup(); else if (!S) showLogin(); else start();
+window.__hrp = { DB: function () { return DB; }, OUT: function () { return OUT; }, lists: lists, render: render, flush: flush, pull: pull };
+})();
+
+</script>
+</body>
+</html>
