@@ -1,5 +1,5 @@
 /* Care & Cure HRP Tracker: lets the app open without network. Patient data and sheet calls are never cached here. */
-var CACHE = 'cc-hrp-1';
+var CACHE = 'cc-hrp-2';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {

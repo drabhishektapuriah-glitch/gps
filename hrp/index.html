@@ -418,7 +418,7 @@ if (typeof module !== 'undefined') module.exports = HRPImport;
 (function () {
 'use strict';
 var VERSION = 'hrp1.0';
-var BUILT_IN_API = '';           // the sheet's /exec link can be built in here after setup
+var BUILT_IN_API = 'https://script.google.com/macros/s/AKfycbxuDgFXo9TEF8gGAeFlK6_ChpsrnRTYD3Ee_qs8v5c5I0fVNFADXdgvgOiXbhhowmKb/exec';           // the sheet's /exec link can be built in here after setup
 var LS = { api: 'hrp_api', sess: 'hrp_session', cache: 'hrp_cache_v1', out: 'hrp_outbox_v1', view: 'hrp_view' };
 var TABS = ['Patients', 'Visits', 'Deliveries'];
 var RETRY = [3, 8, 15, 30, 60];
@@ -446,7 +446,7 @@ function phoneOk(p) { return /^[6-9]\d{9}$/.test(String(p || '')); }
 function digits(p) { var d = String(p || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; }
 
 /* ---------- state ---------- */
-var API = BUILT_IN_API || lsGet(LS.api, '');
+var API = lsGet(LS.api, '') || BUILT_IN_API;
 var S = lsGet(LS.sess, null);            // {token, user:{user_id,name,role}}
 var DB = { Patients: {}, Visits: {}, Deliveries: {} };
 var MS = {};                               // masters from the sheet
@@ -829,7 +829,7 @@ function vMore() {
       '<button class="btn alt sm" data-a="m-close">Close reasons</button><button class="btn alt sm" data-a="import">Carry-over from old apps</button></div></div>';
   }
   h += '<h2>Connection</h2><div class="card"><div class="note">Page ' + VERSION + ' · last change number ' + REV + ' · ' + (pending() ? pending() + ' entries waiting to save' : 'everything saved') + '</div>' +
-    '<div class="acts"><button class="btn alt sm" data-a="refresh">Reload everything from the sheet</button>' + (BUILT_IN_API ? '' : '<button class="btn alt sm" data-a="setapi">Change sheet link</button>') + '</div></div>';
+    '<div class="acts"><button class="btn alt sm" data-a="refresh">Reload everything from the sheet</button>' + '<button class="btn alt sm" data-a="setapi">Change sheet link</button>' + '</div></div>';
   return h;
 }
 
@@ -1244,7 +1244,7 @@ function showSetup() {
     var v = $('api').value.trim();
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)) { $('api_m').innerHTML = '<span class="err">That doesn\'t look like a sheet web app link ending in /exec.</span>'; return; }
     API = v; $('api_m').textContent = 'Checking…';
-    call('ping').then(function () { lsSet(LS.api, v); showLogin(); }, function (e) { API = ''; $('api_m').innerHTML = '<span class="err">The link did not answer: ' + esc(e.message) + '</span>'; });
+    call('ping').then(function (r) { if (!r || !/^hrp/.test(String(r.version || ''))) throw { message: 'it answers as another app, not the HRP Tracker' }; lsSet(LS.api, v); showLogin(); }, function (e) { API = ''; $('api_m').innerHTML = '<span class="err">The link did not answer: ' + esc(e.message) + '</span>'; });
   });
 }
 function showLogin() {
@@ -1261,6 +1261,7 @@ function showLogin() {
       start();
     }, function (e) { b.disabled = false; $('lg_m').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; });
   };
+  call('ping').then(function (r) { if (!r || !/^hrp/.test(String(r.version || ''))) $('lg_m').innerHTML = '<span class="err">This sheet link answers as another app, not the HRP Tracker. Check the link under More, or ask for help.</span>'; }, function (e) { $('lg_m').innerHTML = '<span class="err">The sheet did not answer: ' + esc(e.message) + '</span>'; });
   $('lg_s').addEventListener('click', go);
   $('lg_n').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
 }
