@@ -126,7 +126,7 @@ td.in input:disabled{color:var(--fg);opacity:1}
 /* Care & Cure Hospital Dashboard hd1.0 — page code. Data lives in the sheet script (Code.gs); this page keeps a copy on the phone. */
 (function () {
 'use strict';
-var APP_VERSION = 'hd1.0';
+var APP_VERSION = 'hd1.1';
 var BUILT_IN_API = '';
 var PULL_MS = 15000;
 var RETRY = [3, 8, 15, 30, 60];
@@ -151,6 +151,8 @@ var PROC = [
   { key: 'fol', label: 'Follicular study' }, { key: 'fol_c', label: 'FS conceived' }
 ];
 var GROUPS = ['Key', 'Patients', 'Obstetric', 'Surgery', 'IVF', 'Money', 'All'];
+var DEFAULT_BRANCHES = [{ id: 'bharuch', name: 'Bharuch', active: true }, { id: 'ankleshwar', name: 'Ankleshwar', active: true }, { id: 'tavra', name: 'Tavra', active: true }];
+var OLD_KEY_RE = /^(m|a|pm|pa)\|\d{4}\|/;
 
 /* ============================ STATE ============================ */
 var LS = {
@@ -167,8 +169,18 @@ var S = {
   rev: cache.rev || 0, cells: cache.cells || {}, masters: cache.masters || {},
   outbox: LS.get('outbox', {}),
   flushing: false, pulling: false, fail: 0, retryAt: 0, retryTimer: null, lastOk: 0, pullFail: 0,
-  tab: 'dash', view: 'month', year: null, month: null, quarter: null, group: 'Key', rptType: 'month'
+  tab: 'dash', view: 'month', year: null, month: null, quarter: null, group: 'Key', rptType: 'month',
+  branch: 'all', ebranch: null, chkBranch: 'all'
 };
+/** hd1.0 kept numbers without a branch: they become Bharuch numbers. */
+(function moveOld() {
+  var moved = false;
+  [S.cells, S.outbox].forEach(function (store) {
+    Object.keys(store).forEach(function (k) { if (!OLD_KEY_RE.test(k)) return; var p = k.split('|'), nk = [p[0], 'bharuch'].concat(p.slice(1)).join('|'); if (!Object.prototype.hasOwnProperty.call(store, nk)) store[nk] = store[k]; delete store[k]; moved = true; });
+  });
+  if (moved) { LS.set('cache', { rev: S.rev, cells: S.cells, masters: S.masters }); LS.set('outbox', S.outbox); }
+})();
+if (S.user && S.user.branch) S.branch = S.user.branch;
 if (BUILT_IN_API && !S.mode) S.mode = 'sheet';
 function persist() { if (!LS.set('cache', { rev: S.rev, cells: S.cells, masters: S.masters })) toast('This phone is out of storage space.'); }
 function persistOutbox() { LS.set('outbox', S.outbox); }
@@ -182,13 +194,22 @@ function raw(k) {
   if (v === '' || v === null || v === undefined) return null;
   var n = Number(v); return isFinite(n) ? n : null;
 }
-function mv(y, m, f) { return raw('m|' + y + '|' + m + '|' + f); }
-function av(y, f) { return raw('a|' + y + '|' + f); }
-function pmv(y, m, f) { return raw('pm|' + y + '|' + m + '|' + f); }
-function pav(y, f) { return raw('pa|' + y + '|' + f); }
+function branches() { var b = S.masters.branches; return Array.isArray(b) && b.length ? b : DEFAULT_BRANCHES; }
+function branchName(id) { if (id === 'all') return 'All branches'; var b = branches().filter(function (x) { return x.id === id; })[0]; return b ? b.name : id; }
+/** Branches this person may see: their own, or all. */
+function myBranches() { var u = S.mode === 'sheet' && S.user && S.user.branch; return branches().filter(function (b) { return u ? b.id === u : (b.active !== false || branchHasData(b.id)); }); }
+function branchHasData(id) { var pre = '|' + id + '|'; return Object.keys(S.cells).some(function (k) { return k.indexOf(pre) > 0 && S.cells[k].v !== ''; }); }
+function scopeIds(b) { b = b || S.branch; return b === 'all' ? myBranches().map(function (x) { return x.id; }) : [b]; }
+/** Adds a value up over the branches in scope; null when no branch has it. */
+function sumB(fn, b) { var t = 0, any = false; scopeIds(b).forEach(function (id) { var v = fn(id); if (v !== null) { t += v; any = true; } }); return any ? t : null; }
+function withBranch(b, fn) { var keep = S.branch; S.branch = b; try { return fn(); } finally { S.branch = keep; } }
+function mv(y, m, f, b) { return sumB(function (id) { return raw('m|' + id + '|' + y + '|' + m + '|' + f); }, b); }
+function av(y, f, b) { return sumB(function (id) { return raw('a|' + id + '|' + y + '|' + f); }, b); }
+function pmv(y, m, f, b) { return sumB(function (id) { return raw('pm|' + id + '|' + y + '|' + m + '|' + f); }, b); }
+function pav(y, f, b) { return sumB(function (id) { return raw('pa|' + id + '|' + y + '|' + f); }, b); }
 function customFields() { return (S.masters.fields || []).filter(function (f) { return f && /^[a-z][a-z0-9_]{0,30}$/.test(f.key); }); }
 function entryFields() { return BASE.concat(customFields().map(function (f) { return { key: f.key, label: f.label, unit: f.unit === 'lakhs' ? 'lakhs' : 'count' }; })); }
-function targets() { return S.masters.targets || {}; }
+function targets() { var t = S.masters.targets || {}; if (t.deliveries !== undefined || t.opd !== undefined || t.rev !== undefined) t = { all: t }; return t[S.branch] || {}; }
 
 function countMeasure(id, label, group, f, opts) {
   opts = opts || {};
@@ -196,10 +217,12 @@ function countMeasure(id, label, group, f, opts) {
     mon: function (y, m) { return mv(y, m, f); }, ann: function (y) { return av(y, f); }, target: opts.target };
 }
 /** Deliveries: Total del when entered, else Normal + LSCS. */
-function deliveries(y, m) {
-  var t = mv(y, m, 'total_del'); if (t !== null) return t;
-  var n = mv(y, m, 'normal'), l = mv(y, m, 'lscs');
-  return n !== null || l !== null ? (n || 0) + (l || 0) : null;
+function deliveries(y, m, b) {
+  return sumB(function (id) {
+    var t = mv(y, m, 'total_del', id); if (t !== null) return t;
+    var n = mv(y, m, 'normal', id), l = mv(y, m, 'lscs', id);
+    return n !== null || l !== null ? (n || 0) + (l || 0) : null;
+  }, b);
 }
 function procCount(id, label, t) {
   return { id: id, label: label, group: 'IVF', kind: 'count', mon: function (y, m) { return pmv(y, m, t); }, ann: function (y) { return pav(y, t); } };
@@ -216,7 +239,7 @@ function measures() {
     countMeasure('anc', 'ANC registrations', 'Obstetric', 'anc'),
     countMeasure('usg', 'USG', 'Patients', 'usg'),
     { id: 'deliveries', label: 'Deliveries', group: 'Obstetric', kind: 'count', target: 'deliveries', mon: deliveries,
-      ann: function (y) { var t = av(y, 'total_del'); if (t !== null) return t; var n = av(y, 'normal'), l = av(y, 'lscs'); return n !== null || l !== null ? (n || 0) + (l || 0) : null; } },
+      ann: function (y) { return sumB(function (id) { var t = av(y, 'total_del', id); if (t !== null) return t; var n = av(y, 'normal', id), l = av(y, 'lscs', id); return n !== null || l !== null ? (n || 0) + (l || 0) : null; }); } },
     countMeasure('normal', 'Normal deliveries', 'Obstetric', 'normal'),
     countMeasure('lscs', 'LSCS', 'Obstetric', 'lscs'),
     { id: 'lscs_rate', label: 'LSCS rate', group: 'Obstetric', kind: 'rate', lowerBetter: true,
@@ -272,7 +295,7 @@ function change(m, c, p) {
 function isGood(m, ch) { return m.lowerBetter ? ch < 0 : ch > 0; }
 function allYears() {
   var ys = {}, now = new Date().getFullYear();
-  Object.keys(S.cells).concat(Object.keys(S.outbox)).forEach(function (k) { var y = Number(k.split('|')[1]); if (y >= 1990 && y <= 2100 && raw(k) !== null) ys[y] = 1; });
+  Object.keys(S.cells).concat(Object.keys(S.outbox)).forEach(function (k) { var y = Number(k.split('|')[2]); if (y >= 1990 && y <= 2100 && raw(k) !== null) ys[y] = 1; });
   for (var y = FIRST_YEAR; y <= now; y++) ys[y] = 1;
   return Object.keys(ys).map(Number).sort();
 }
@@ -280,8 +303,8 @@ function allYears() {
 function latestMonth() {
   var best = null;
   Object.keys(S.cells).concat(Object.keys(S.outbox)).forEach(function (k) {
-    var p = k.split('|'); if (p[0] !== 'm' || ['opd', 'normal', 'lscs', 'total_del'].indexOf(p[3]) < 0 || raw(k) === null) return;
-    var v = Number(p[1]) * 100 + Number(p[2]); if (!best || v > best) best = v;
+    var p = k.split('|'); if (p[0] !== 'm' || scopeIds().indexOf(p[1]) < 0 || ['opd', 'normal', 'lscs', 'total_del'].indexOf(p[4]) < 0 || raw(k) === null) return;
+    var v = Number(p[2]) * 100 + Number(p[3]); if (!best || v > best) best = v;
   });
   if (!best) { var d = new Date(); d.setMonth(d.getMonth() - 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }
   return { y: Math.floor(best / 100), m: best % 100 };
@@ -348,6 +371,17 @@ function seg(opts, val, onclick) {
   }));
 }
 
+function branchSelect(val, on, withAll) {
+  var list = myBranches();
+  if (S.mode === 'sheet' && S.user && S.user.branch) return h('span', { cls: 'chip on', text: branchName(S.user.branch) });
+  var opts = (withAll ? [['all', 'All branches']] : []).concat(list.map(function (b) { return [b.id, b.name]; }));
+  return select(opts, val, on, 'Branch');
+}
+function entryBranch() {
+  var list = myBranches(); if (!S.ebranch || !list.some(function (b) { return b.id === S.ebranch; })) S.ebranch = (S.user && S.user.branch) || (list[0] ? list[0].id : 'bharuch');
+  return S.ebranch;
+}
+
 /* ============================ SYNC ============================ */
 function api(action, body) {
   var payload = Object.assign({ action: action, session: S.session }, body || {});
@@ -374,7 +408,7 @@ function pull(force) {
   return api('pull', { since: S.rev }).then(function (d) {
     S.pulling = false; S.pullFail = 0; S.lastOk = Date.now();
     var changed = false;
-    if (d.me) { S.user = d.me; LS.set('user', d.me); }
+    if (d.me) { S.user = d.me; LS.set('user', d.me); if (d.me.branch) S.branch = d.me.branch; }
     if (d.cells) changed = applyCells(d.cells) || changed;
     if (d.masters) { S.masters = d.masters; changed = true; }
     if (d.rev !== S.rev) { S.rev = d.rev; changed = true; }
@@ -479,7 +513,7 @@ function render() {
   if (!S.mode) return connectScreen(main);
   if (S.mode === 'sheet' && !S.session) return loginScreen(main);
   $('#tabs').hidden = false;
-  $('#who').textContent = S.mode === 'local' ? '' : (S.user ? S.user.name + ' · ' + S.user.role : '');
+  $('#who').textContent = S.mode === 'local' ? '' : (S.user ? S.user.name + ' · ' + S.user.role + (S.user.branch ? ' · ' + branchName(S.user.branch) : '') : '');
   $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
   pill();
   var sec = h('section', { id: 'tab-' + S.tab });
@@ -538,7 +572,7 @@ function loginScreen(main) {
   var go = function () {
     msg.textContent = 'Signing in…'; msg.className = 'msg';
     api('login', { phone: ph.value, pin: pin.value }).then(function (d) {
-      S.session = d.session; S.user = d.user; LS.set('session', d.session); LS.set('user', d.user);
+      S.session = d.session; S.user = d.user; LS.set('session', d.session); LS.set('user', d.user); S.branch = d.user.branch || 'all'; S.ebranch = null; S.year = null;
       if (S.rev && S.user) { /* keep phone copy, fetch only changes */ }
       render(); return pull(true).then(function () { if (outCount()) flush(); });
     }).catch(function (e) { msg.className = 'msg e'; msg.textContent = e.message; });
@@ -680,6 +714,10 @@ function tileFor(m, y, months) {
   if (cur && cur.n && months.length > 1 && cur.n < months.length) notes.push(cur.n + ' of ' + months.length + ' months entered');
   if (cur && cur.src === 'annual') notes.push('yearly total only');
   if (c.prev && c.note) notes.push(c.note);
+  if (S.branch === 'all' && cur && c.prev) {
+    var newB = myBranches().filter(function (b) { return withBranch(b.id, function () { var x = compare(m, y, months); return x.cur && !x.prev; }); }).map(function (b) { return b.name; });
+    if (newB.length) notes.push('includes ' + newB.join(', ') + ', which has no figure for last year');
+  }
   var tg = m.target && targets()[m.target];
   if (tg && cur && m.kind !== 'rate') { var full = Number(tg) * (cur.n || months.length); notes.push('target ' + f(full) + ' · ' + Math.round(cur.value / full * 100) + '%'); }
   if (notes.length) t.appendChild(h('div', { cls: 'n', text: notes.join(' · ') }));
@@ -707,23 +745,51 @@ function dashTab(sec) {
       h('span', { cls: 'spacer' }),
       S.view === 'month' ? select(MON.map(function (m, i) { return [i + 1, m]; }), S.month, function (v) { S.month = Number(v); render(); }, 'Month') : null,
       S.view === 'quarter' ? select([[1, 'Q1 Jan–Mar'], [2, 'Q2 Apr–Jun'], [3, 'Q3 Jul–Sep'], [4, 'Q4 Oct–Dec']], S.quarter, function (v) { S.quarter = Number(v); render(); }, 'Quarter') : null,
-      select(years.slice().reverse().map(function (y) { return [y, y]; }), S.year, function (v) { S.year = Number(v); render(); }, 'Year')),
+      select(years.slice().reverse().map(function (y) { return [y, y]; }), S.year, function (v) { S.year = Number(v); render(); }, 'Year'),
+      branchSelect(S.branch, function (v) { S.branch = v; S.year = null; render(); }, true)),
     h('div', { cls: 'chips', style: 'margin-top:10px' }, GROUPS.map(function (g) {
       return h('button', { cls: 'chip' + (S.group === g ? ' on' : ''), 'aria-pressed': S.group === g ? 'true' : 'false', text: g === 'Key' ? 'Key measures' : g, on: { click: function () { S.group = g; render(); } } });
     })));
   sec.appendChild(ctrl);
   var months = periodMonths(), y = S.year;
-  sec.appendChild(h('p', { cls: 'lead', id: 'lead', text: leadLine(y, months) }));
+  sec.appendChild(h('p', { cls: 'lead', id: 'lead', text: (S.branch === 'all' && myBranches().length > 1 ? 'All branches. ' : branchName(S.branch) + '. ') + leadLine(y, months) }));
   var list = shownMeasures(months);
   sec.appendChild(h('div', { cls: 'sub', style: 'margin:6px 0 10px', text: (S.view === 'yoy' ? 'Year to date, ' : '') + periodName(y, months) + ' against ' + periodName(y - 1, months) + '. Green is better, red is worse. Only months entered in both years are compared.' }));
   var tiles = h('div', { cls: 'tiles', id: 'tiles' }); list.forEach(function (m) { tiles.appendChild(tileFor(m, y, months)); });
   sec.appendChild(tiles);
   if (!list.length) sec.appendChild(h('div', { cls: 'card', text: 'Nothing entered for this period yet. Use Enter monthly to add numbers.' }));
+  if (S.branch === 'all' && myBranches().length > 1 && list.length) sec.appendChild(branchCard(list, y, months));
   var key = h('div', { cls: 'key' }, h('span', null, h('i', { style: 'background:var(--c25)' }), String(y - 1)), h('span', null, h('i', { style: 'background:var(--c26)' }), String(y)));
   if (S.view === 'month') { sec.appendChild(monthCharts(list, y, key)); sec.appendChild(heatCard(y)); }
   if (S.view === 'quarter') sec.appendChild(quarterCharts(list, y, key));
   if (S.view === 'year') sec.appendChild(yearCharts(list, y));
   if (S.view === 'yoy') { sec.appendChild(ytdCharts(list, y, key)); sec.appendChild(heatCard(y)); }
+}
+/** Each branch side by side for the period, with its change and its share of the total. */
+function branchCard(list, y, months) {
+  var bs = myBranches();
+  var card = h('div', { cls: 'card', id: 'bybranch' }, h('h2', { text: 'By branch: ' + periodName(y, months) }),
+    h('p', { cls: 'sub', text: 'Each branch against its own ' + periodName(y - 1, months) + '. The bar shows its share of the total.' }));
+  var tbl = h('table', { cls: 't' }), hr = h('tr', null, h('th', { text: 'Measure' }));
+  bs.forEach(function (b) { hr.appendChild(h('th', { text: b.name })); }); hr.appendChild(h('th', { text: 'All branches' }));
+  tbl.appendChild(h('thead', null, hr));
+  var tb = h('tbody');
+  list.forEach(function (m) {
+    var f = fmtOf(m), tr = h('tr', null, h('td', { text: m.label }));
+    var tot = withBranch('all', function () { var c = compare(m, y, months); return c.cur ? c.cur.value : null; });
+    bs.concat([{ id: 'all' }]).forEach(function (b) {
+      var c = withBranch(b.id, function () { return compare(m, y, months); });
+      var td = h('td'); tr.appendChild(td);
+      if (!c.cur) { td.textContent = '—'; return; }
+      var ch = change(m, c.cur, c.prev);
+      td.appendChild(h('div', { style: 'font-weight:600', text: f(c.cur.value) }));
+      td.appendChild(h('div', { cls: 'small ' + (ch === null || ch === 0 ? 'flat' : isGood(m, ch) ? 'up' : 'down'), text: ch === null ? 'new' : fmtChange(m, ch) }));
+      if (b.id !== 'all' && m.kind !== 'rate' && tot) { var pct = Math.max(0, Math.min(100, c.cur.value / tot * 100)); td.appendChild(h('div', { title: Math.round(pct) + '% of total', style: 'height:4px;border-radius:2px;margin-top:3px;background:linear-gradient(90deg,var(--c26) ' + pct + '%,var(--line) ' + pct + '%)' })); }
+    });
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb); card.appendChild(h('div', { cls: 'tw' }, tbl));
+  return card;
 }
 function monthSeries(m, y) { var o = []; for (var i = 1; i <= 12; i++) { var a = agg(m, y, [i]); o.push(a ? a.value : null); } return o; }
 function cardWithChart(id, title, sub, draw) {
@@ -839,9 +905,9 @@ function yearSelect(val, on) { return select(allYears().concat([new Date().getFu
 function liveTotals(tr, fn) { tr.setAttribute('data-live', ''); tr.addEventListener('refresh', fn); fn(); }
 function entryTab(sec) {
   ensurePeriod(); if (!entryYear) entryYear = S.year;
-  var y = entryYear, fields = entryFields();
+  var y = entryYear, fields = entryFields(), eb = entryBranch();
   sec.appendChild(h('div', { cls: 'card' },
-    h('div', { cls: 'row' }, h('h2', { text: 'Monthly numbers' }), h('span', { cls: 'spacer' }), yearSelect(y, function (v) { entryYear = Number(v); render(); })),
+    h('div', { cls: 'row' }, h('h2', { text: 'Monthly numbers: ' + branchName(eb) }), h('span', { cls: 'spacer' }), branchSelect(eb, function (v) { S.ebranch = v; render(); }, false), yearSelect(y, function (v) { entryYear = Number(v); render(); })),
     h('p', { cls: 'sub', text: canEdit() ? 'Type a number and move on: each one saves by itself. Yellow is saving, red is not saved yet. Revenue is in ₹ lakhs. If Total del is left empty, Normal + LSCS is used.' : 'You can view these numbers. Ask the admin if you need to enter them.' })));
   var tbl = h('table', { cls: 't' }), hr = h('tr', null, h('th', { text: 'Month' }));
   fields.forEach(function (f) { hr.appendChild(h('th', { text: f.label })); });
@@ -851,25 +917,25 @@ function entryTab(sec) {
   for (var m = 1; m <= 12; m++) (function (m) {
     var tr = h('tr', null, h('td', { text: MON[m - 1] + ' ' + y }));
     var dc = h('td'), lc = h('td');
-    fields.forEach(function (f) { tr.appendChild(cellInput('m|' + y + '|' + m + '|' + f.key, { label: f.label + ' ' + MON[m - 1], onchange: paint })); });
-    function paint() { var d = agg(del, y, [m]), r = agg(lr, y, [m]); dc.textContent = d ? fmtCount(d.value) : '—'; lc.textContent = r ? fmtRate(r.value) : '—'; }
+    fields.forEach(function (f) { tr.appendChild(cellInput('m|' + eb + '|' + y + '|' + m + '|' + f.key, { label: f.label + ' ' + MON[m - 1], onchange: paint })); });
+    function paint() { var d = withBranch(eb, function () { return agg(del, y, [m]); }), r = withBranch(eb, function () { return agg(lr, y, [m]); }); dc.textContent = d ? fmtCount(d.value) : '—'; lc.textContent = r ? fmtRate(r.value) : '—'; }
     tr.appendChild(dc); tr.appendChild(lc); liveTotals(tr, paint);
     tb.appendChild(tr);
   })(m);
   var tot = h('tr', { cls: 'tot' });
   liveTotals(tot, function () {
     tot.replaceChildren(h('td', { text: 'Year total' }));
-    fields.forEach(function (f) { var s2 = 0, n = 0; for (var i = 1; i <= 12; i++) { var v = mv(y, i, f.key); if (v !== null) { s2 += v; n++; } } tot.appendChild(h('td', { text: n ? (f.unit === 'lakhs' ? fmtMoney(s2) : fmtCount(s2)) : '—' })); });
-    var d = yearAgg(del, y), r = agg(lr, y, range(1, 12)); tot.appendChild(h('td', { text: d ? fmtCount(d.value) : '—' })); tot.appendChild(h('td', { text: r ? fmtRate(r.value) : '—' }));
+    fields.forEach(function (f) { var s2 = 0, n = 0; for (var i = 1; i <= 12; i++) { var v = mv(y, i, f.key, eb); if (v !== null) { s2 += v; n++; } } tot.appendChild(h('td', { text: n ? (f.unit === 'lakhs' ? fmtMoney(s2) : fmtCount(s2)) : '—' })); });
+    var d = withBranch(eb, function () { return yearAgg(del, y); }), r = withBranch(eb, function () { return agg(lr, y, range(1, 12)); }); tot.appendChild(h('td', { text: d ? fmtCount(d.value) : '—' })); tot.appendChild(h('td', { text: r ? fmtRate(r.value) : '—' }));
   });
   tb.appendChild(tot); tbl.appendChild(tb);
   sec.appendChild(h('div', { cls: 'card tw' }, tbl));
 }
 function procTab(sec) {
   ensurePeriod(); if (!entryYear) entryYear = S.year;
-  var y = entryYear;
+  var y = entryYear, eb = entryBranch();
   sec.appendChild(h('div', { cls: 'card' },
-    h('div', { cls: 'row' }, h('h2', { text: 'IVF, IUI and follicular study' }), h('span', { cls: 'spacer' }), yearSelect(y, function (v) { entryYear = Number(v); render(); })),
+    h('div', { cls: 'row' }, h('h2', { text: 'IVF, IUI and follicular study: ' + branchName(eb) }), h('span', { cls: 'spacer' }), branchSelect(eb, function (v) { S.ebranch = v; render(); }, false), yearSelect(y, function (v) { entryYear = Number(v); render(); })),
     h('p', { cls: 'sub', text: 'Enter cycles and how many conceived each month. The pregnancy rate is conceived ÷ cycles.' })));
   var tbl = h('table', { cls: 't' }), hr = h('tr', null, h('th', { text: 'Month' }));
   PROC.forEach(function (f) { hr.appendChild(h('th', { text: f.label })); });
@@ -878,15 +944,15 @@ function procTab(sec) {
   var tb = h('tbody');
   for (var m = 1; m <= 12; m++) (function (m) {
     var tr = h('tr', null, h('td', { text: MON[m - 1] + ' ' + y })), rc = [h('td'), h('td'), h('td')];
-    PROC.forEach(function (f) { tr.appendChild(cellInput('pm|' + y + '|' + m + '|' + f.key, { label: f.label + ' ' + MON[m - 1], onchange: paint })); });
-    function paint() { ['ivf_rate', 'iui_rate', 'fol_rate'].forEach(function (id, i) { var a = agg(byId(id), y, [m]); rc[i].textContent = a ? fmtRate(a.value) : '—'; }); }
+    PROC.forEach(function (f) { tr.appendChild(cellInput('pm|' + eb + '|' + y + '|' + m + '|' + f.key, { label: f.label + ' ' + MON[m - 1], onchange: paint })); });
+    function paint() { ['ivf_rate', 'iui_rate', 'fol_rate'].forEach(function (id, i) { var a = withBranch(eb, function () { return agg(byId(id), y, [m]); }); rc[i].textContent = a ? fmtRate(a.value) : '—'; }); }
     rc.forEach(function (c) { tr.appendChild(c); }); liveTotals(tr, paint); tb.appendChild(tr);
   })(m);
   var tot = h('tr', { cls: 'tot' });
   liveTotals(tot, function () {
     tot.replaceChildren(h('td', { text: 'Year total' }));
-    PROC.forEach(function (f) { var s2 = 0, n = 0; for (var i = 1; i <= 12; i++) { var v = pmv(y, i, f.key); if (v !== null) { s2 += v; n++; } } tot.appendChild(h('td', { text: n ? fmtCount(s2) : '—' })); });
-    ['ivf_rate', 'iui_rate', 'fol_rate'].forEach(function (id) { var a = yearAgg(byId(id), y); tot.appendChild(h('td', { text: a ? fmtRate(a.value) : '—' })); });
+    PROC.forEach(function (f) { var s2 = 0, n = 0; for (var i = 1; i <= 12; i++) { var v = pmv(y, i, f.key, eb); if (v !== null) { s2 += v; n++; } } tot.appendChild(h('td', { text: n ? fmtCount(s2) : '—' })); });
+    ['ivf_rate', 'iui_rate', 'fol_rate'].forEach(function (id) { var a = withBranch(eb, function () { return yearAgg(byId(id), y); }); tot.appendChild(h('td', { text: a ? fmtRate(a.value) : '—' })); });
   });
   tb.appendChild(tot); tbl.appendChild(tb);
   sec.appendChild(h('div', { cls: 'card tw' }, tbl));
@@ -895,13 +961,14 @@ function legacyTab(sec) {
   var years = range(FIRST_YEAR, new Date().getFullYear());
   var fields = [{ key: 'opd', label: 'OPD' }, { key: 'usg', label: 'USG' }, { key: 'total_del', label: 'Total del' }, { key: 'normal', label: 'Normal' }, { key: 'lscs', label: 'LSCS' }, { key: 'lap', label: 'Laparoscopy' }, { key: 'rev', label: 'Revenue (₹ L)' }]
     .concat(customFields().map(function (f) { return { key: f.key, label: f.label }; }));
-  sec.appendChild(h('div', { cls: 'card' }, h('h2', { text: 'Old years: yearly totals' }),
+  var eb = entryBranch();
+  sec.appendChild(h('div', { cls: 'card' }, h('div', { cls: 'row' }, h('h2', { text: 'Old years: yearly totals, ' + branchName(eb) }), h('span', { cls: 'spacer' }), branchSelect(eb, function (v) { S.ebranch = v; render(); }, false)),
     h('p', { cls: 'sub', text: 'Only for years where you don\'t have month-by-month numbers. These show in the Year view as whole years and are never split into months. When a year has monthly numbers, those are used instead.' })));
   function table(title, fl, pre) {
     var tbl = h('table', { cls: 't' }), hr = h('tr', null, h('th', { text: 'Year' }));
     fl.forEach(function (f) { hr.appendChild(h('th', { text: f.label })); }); tbl.appendChild(h('thead', null, hr));
     var tb = h('tbody');
-    years.forEach(function (y) { var tr = h('tr', null, h('td', { text: String(y) })); fl.forEach(function (f) { tr.appendChild(cellInput(pre + '|' + y + '|' + f.key, { label: f.label + ' ' + y })); }); tb.appendChild(tr); });
+    years.forEach(function (y) { var tr = h('tr', null, h('td', { text: String(y) })); fl.forEach(function (f) { tr.appendChild(cellInput(pre + '|' + eb + '|' + y + '|' + f.key, { label: f.label + ' ' + y })); }); tb.appendChild(tr); });
     tbl.appendChild(tb); sec.appendChild(h('div', { cls: 'card tw' }, h('h3', { text: title, style: 'margin-bottom:8px' }), tbl));
   }
   table('Hospital', fields, 'a');
@@ -918,7 +985,7 @@ function forecast(y, m) {
 function forecastTab(sec) {
   var lm = latestMonth(), rows = [];
   for (var i = -11; i <= 4; i++) { var d = new Date(lm.y, lm.m - 1 + i, 1); rows.push({ y: d.getFullYear(), m: d.getMonth() + 1 }); }
-  sec.appendChild(h('div', { cls: 'card' }, h('h2', { text: 'Delivery forecast' }),
+  sec.appendChild(h('div', { cls: 'card' }, h('div', { cls: 'row' }, h('h2', { text: 'Delivery forecast: ' + branchName(S.branch) }), h('span', { cls: 'spacer' }), branchSelect(S.branch, function (v) { S.branch = v; render(); }, true)),
     h('p', { cls: 'sub', text: 'Forecast = average of the same month last year and the USG count four months earlier × 1.1 (the same rule as your old page). Grey bars are the forecast, blue bars are what happened.' })));
   var past = rows.filter(function (r) { return r.y * 100 + r.m <= lm.y * 100 + lm.m; }).slice(-12);
   sec.appendChild(cardWithChart('fc-chart', 'Forecast against actual', '', function (box) {
@@ -945,12 +1012,13 @@ function reportTab(sec) {
       h('span', { cls: 'spacer' }),
       S.rptType === 'month' ? select(MON.map(function (m, i) { return [i + 1, m]; }), S.month, function (v) { S.month = Number(v); render(); }, 'Month') : null,
       S.rptType === 'quarter' ? select([[1, 'Q1'], [2, 'Q2'], [3, 'Q3'], [4, 'Q4']], S.quarter, function (v) { S.quarter = Number(v); render(); }, 'Quarter') : null,
-      select(years.slice().reverse().map(function (y) { return [y, y]; }), S.year, function (v) { S.year = Number(v); render(); }, 'Year')),
+      select(years.slice().reverse().map(function (y) { return [y, y]; }), S.year, function (v) { S.year = Number(v); render(); }, 'Year'),
+      branchSelect(S.branch, function (v) { S.branch = v; render(); }, true)),
     h('div', { cls: 'row', style: 'margin-top:10px' },
       h('button', { cls: 'b pri', text: 'Print or save as PDF', on: { click: function () { window.print(); } } }),
       h('button', { cls: 'b', text: 'Download CSV', on: { click: function () { downloadCsv(rows, name); } } }))));
   var y = S.year, months = S.rptType === 'month' ? [S.month] : S.rptType === 'quarter' ? range(S.quarter * 3 - 2, S.quarter * 3) : range(1, 12);
-  var name = 'Care & Cure ' + (S.rptType === 'month' ? 'monthly' : S.rptType === 'quarter' ? 'quarterly' : 'annual') + ' report, ' + periodName(y, months);
+  var name = 'Care & Cure ' + (S.branch === 'all' ? (myBranches().length > 1 ? 'consolidated ' : '') : branchName(S.branch) + ' ') + (S.rptType === 'month' ? 'monthly' : S.rptType === 'quarter' ? 'quarterly' : 'annual') + ' report, ' + periodName(y, months);
   var rep = h('div', { cls: 'card', id: 'report' }, h('h2', { text: name }), h('p', { cls: 'lead', text: leadLine(y, months) }),
     h('p', { cls: 'sub', text: 'Against ' + periodName(y - 1, months) + '. Printed ' + new Date().toLocaleDateString('en-IN') + (S.user ? ' by ' + S.user.name : '') + '.' }));
   var ms = measures().filter(function (m) { return agg(m, y, months) || (months.length === 12 && annAgg(m, y)); });
@@ -966,6 +1034,12 @@ function reportTab(sec) {
   });
   tbl.appendChild(tb); rep.appendChild(h('div', { cls: 'tw' }, tbl));
   sec.appendChild(rep);
+  if (S.branch === 'all' && myBranches().length > 1 && ms.length) {
+    var bc = branchCard(ms, y, months); sec.appendChild(bc);
+    myBranches().forEach(function (b) {
+      withBranch(b.id, function () { ms.forEach(function (m) { var c = compare(m, y, months), ch = change(m, c.cur, c.prev); if (c.cur) rows.push([b.name + ': ' + m.label, fmtOf(m)(c.cur.value), c.prev ? fmtOf(m)(c.prev.value) : '', ch === null ? '' : fmtChange(m, ch)]); }); });
+    });
+  }
   if (S.rptType === 'month') sec.appendChild(heatCard(y));
   if (S.rptType !== 'month') {
     var key = h('div', { cls: 'key' }, h('span', null, h('i', { style: 'background:var(--c25)' }), String(y - 1)), h('span', null, h('i', { style: 'background:var(--c26)' }), String(y)));
@@ -1024,7 +1098,8 @@ function runChecks() {
   return out;
 }
 function checksTab(sec) {
-  var list = runChecks();
+  var list = [];
+  myBranches().forEach(function (b) { withBranch(b.id, function () { runChecks().forEach(function (c) { c.t = (myBranches().length > 1 ? b.name + ' · ' : '') + c.t; list.push(c); }); }); });
   sec.appendChild(h('div', { cls: 'card' }, h('h2', { text: 'Data checks' }), h('p', { cls: 'sub', text: list.length ? list.length + ' things to look at. Red ones are the most likely mistakes.' : 'No problems found.' }),
     list.sort(function (a, b) { return (b.bad ? 1 : 0) - (a.bad ? 1 : 0); }).map(function (c) { return h('div', { cls: 'check' + (c.bad ? ' bad' : '') }, h('b', { text: c.t }), h('span', { cls: 'small muted', text: c.d })); })));
 }
@@ -1053,7 +1128,8 @@ function settingsTab(sec) {
   sec.appendChild(conn);
   // Users
   if (S.mode === 'sheet' && isAdmin()) sec.appendChild(usersCard());
-  // Targets, currency, extra fields
+  // Branches, targets, currency, extra fields
+  if (isAdmin()) sec.appendChild(branchesCard());
   if (isAdmin()) sec.appendChild(mastersCard());
   // Backup
   sec.appendChild(backupCard());
@@ -1064,32 +1140,36 @@ function saveMaster(key, value) {
   return api('saveMaster', { key: key, value: value }).then(function (d) { S.masters = d.masters; persist(); toast('Saved'); render(); }, function (e) { showRed('Setting NOT saved: ' + e.message); setTimeout(hideRed, 8000); });
 }
 function usersCard() {
-  var card = h('div', { cls: 'card', id: 'users' }, h('h2', { text: 'People who can sign in' }), h('p', { cls: 'sub', text: 'admin: everything · entry: enter numbers · view: look only. Each person has their own mobile and PIN, and several can be signed in at once.' }));
+  var card = h('div', { cls: 'card', id: 'users' }, h('h2', { text: 'People who can sign in' }), h('p', { cls: 'sub', text: 'admin: everything · entry: enter numbers · view: look only. Tie a person to a branch and they see and enter only that branch. Each person has their own mobile and PIN, and several can be signed in at once.' }));
   var list = h('div', { text: 'Loading…' }); card.appendChild(list);
   function draw(users) {
     list.replaceChildren();
-    var tbl = h('table', { cls: 't' }, h('thead', null, h('tr', null, ['Name', 'Mobile', 'Role', 'Status', ''].map(function (t) { return h('th', { text: t }); }))));
+    var tbl = h('table', { cls: 't' }, h('thead', null, h('tr', null, ['Name', 'Mobile', 'Role', 'Branch', 'Status', ''].map(function (t) { return h('th', { text: t }); }))));
     var tb = h('tbody');
     users.forEach(function (u) {
       var role = select([['admin', 'admin'], ['entry', 'entry'], ['view', 'view']], u.role, function () {}, 'Role');
       var st = select([['active', 'active'], ['inactive', 'inactive']], u.status, function () {}, 'Status');
+      var br = select([['', 'All branches']].concat(branches().map(function (b) { return [b.id, b.name]; })), u.branch || '', function () {}, 'Branch');
       var pin = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'new PIN (optional)', style: 'width:130px' });
-      tb.appendChild(h('tr', null, h('td', { text: u.name }), h('td', { text: u.phone }), h('td', null, role), h('td', null, st),
+      tb.appendChild(h('tr', null, h('td', { text: u.name }), h('td', { text: u.phone }), h('td', null, role), h('td', null, br), h('td', null, st),
         h('td', null, pin, h('button', { cls: 'b', text: 'Save', on: { click: function () {
-          api('saveUser', { user: { user_id: u.user_id, name: u.name, phone: u.phone, role: role.value, status: st.value, pin: pin.value } }).then(function (d) { toast('Saved'); draw(d); }).catch(function (e) { toast(e.message); });
+          api('saveUser', { user: { user_id: u.user_id, name: u.name, phone: u.phone, role: role.value, status: st.value, pin: pin.value, branch: br.value } }).then(function (d) { toast('Saved'); draw(d); }).catch(function (e) { toast(e.message); });
         } } }))));
     });
     tbl.appendChild(tb); list.appendChild(h('div', { cls: 'tw' }, tbl));
-    var nm = h('input', { type: 'text', placeholder: 'Name' }), ph = h('input', { type: 'tel', placeholder: 'Mobile' }), rl = select([['entry', 'entry'], ['view', 'view'], ['admin', 'admin']], 'entry', function () {}, 'Role'), pn = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'PIN' });
-    list.appendChild(h('div', { cls: 'row', style: 'margin-top:10px' }, nm, ph, rl, pn, h('button', { cls: 'b pri', text: 'Add person', on: { click: function () {
-      api('saveUser', { user: { name: nm.value, phone: ph.value, role: rl.value, status: 'active', pin: pn.value } }).then(function (d) { toast('Added'); draw(d); }).catch(function (e) { toast(e.message); });
+    var nm = h('input', { type: 'text', placeholder: 'Name' }), ph = h('input', { type: 'tel', placeholder: 'Mobile' }), rl = select([['entry', 'entry'], ['view', 'view'], ['admin', 'admin']], 'entry', function () {}, 'Role'), pn = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'PIN' }), nb = select([['', 'All branches']].concat(branches().map(function (b) { return [b.id, b.name]; })), '', function () {}, 'Branch');
+    list.appendChild(h('div', { cls: 'row', style: 'margin-top:10px' }, nm, ph, rl, nb, pn, h('button', { cls: 'b pri', text: 'Add person', on: { click: function () {
+      api('saveUser', { user: { name: nm.value, phone: ph.value, role: rl.value, status: 'active', pin: pn.value, branch: nb.value } }).then(function (d) { toast('Added'); draw(d); }).catch(function (e) { toast(e.message); });
     } } })));
   }
   api('users').then(draw).catch(function (e) { list.textContent = e.message; });
   return card;
 }
+var tgBranch = null;
+function allTargets() { var t = S.masters.targets || {}; if (t.deliveries !== undefined || t.opd !== undefined || t.rev !== undefined) t = { all: t }; return t; }
 function mastersCard() {
-  var tg = targets(), st = S.masters.settings || {};
+  if (!tgBranch) tgBranch = 'all';
+  var tg = allTargets()[tgBranch] || {}, st = S.masters.settings || {};
   var inD = h('input', { type: 'number', min: 0, value: tg.deliveries || '', placeholder: 'e.g. 160', style: 'width:110px' });
   var inO = h('input', { type: 'number', min: 0, value: tg.opd || '', placeholder: 'e.g. 4000', style: 'width:110px' });
   var inR = h('input', { type: 'number', min: 0, value: tg.rev || '', placeholder: '₹ lakhs', style: 'width:110px' });
@@ -1097,9 +1177,10 @@ function mastersCard() {
   var fl = customFields();
   var fk = h('input', { type: 'text', placeholder: 'Name, e.g. Hysteroscopy' }), fu = select([['count', 'Count'], ['lakhs', '₹ lakhs']], 'count', function () {}, 'Unit');
   return h('div', { cls: 'card' }, h('h2', { text: 'Targets and settings' }),
-    h('p', { cls: 'sub', text: 'Monthly targets show as a dashed line on the month charts and as a percentage on the tiles.' }),
+    h('p', { cls: 'sub', text: 'Monthly targets show as a dashed line on the month charts and as a percentage on the tiles. Set them for all branches together and for each branch.' }),
+    h('div', { cls: 'row', style: 'margin-bottom:8px' }, h('span', { text: 'Targets for' }), select([['all', 'All branches']].concat(branches().map(function (b) { return [b.id, b.name]; })), tgBranch, function (v) { tgBranch = v; render(); }, 'Targets for')),
     h('div', { cls: 'row' }, h('span', { text: 'Deliveries per month' }), inD, h('span', { text: 'OPD per month' }), inO, h('span', { text: 'Revenue per month' }), inR,
-      h('button', { cls: 'b pri', text: 'Save targets', on: { click: function () { var o = {}; if (inD.value) o.deliveries = Number(inD.value); if (inO.value) o.opd = Number(inO.value); if (inR.value) o.rev = Number(inR.value); saveMaster('targets', o); } } })),
+      h('button', { cls: 'b pri', text: 'Save targets', on: { click: function () { var o = {}; if (inD.value) o.deliveries = Number(inD.value); if (inO.value) o.opd = Number(inO.value); if (inR.value) o.rev = Number(inR.value); var all = allTargets(); all[tgBranch] = o; saveMaster('targets', all); } } })),
     h('div', { cls: 'row', style: 'margin-top:12px' }, h('span', { text: 'Money format' }), cur),
     h('h3', { text: 'Extra monthly fields', style: 'margin-top:16px' }),
     h('p', { cls: 'sub', text: 'Add a service to count every month, such as hysteroscopy. It gets its own column in Enter monthly and its own chart.' }),
@@ -1111,21 +1192,40 @@ function mastersCard() {
       saveMaster('fields', fl.concat([{ key: key, label: label, unit: fu.value }]));
     } } })));
 }
+function branchesCard() {
+  var list = branches().map(function (b) { return { id: b.id, name: b.name, active: b.active !== false }; });
+  var nm = h('input', { type: 'text', placeholder: 'New branch name, e.g. Surat' });
+  return h('div', { cls: 'card', id: 'branches' }, h('h2', { text: 'Branches' }),
+    h('p', { cls: 'sub', text: 'Every number belongs to one branch. "All branches" adds them up. A branch that is switched off is hidden from entry, but its numbers stay.' }),
+    h('div', { cls: 'chips' }, list.map(function (b) {
+      return h('button', { cls: 'chip' + (b.active ? ' on' : ''), 'aria-pressed': b.active ? 'true' : 'false', text: b.name + (b.active ? '' : ' (off)'), on: { click: function () {
+        if (!confirm((b.active ? 'Switch off ' : 'Switch on ') + b.name + '?')) return;
+        saveMaster('branches', list.map(function (x) { return x.id === b.id ? { id: x.id, name: x.name, active: !x.active } : x; }));
+      } } });
+    })),
+    h('div', { cls: 'row', style: 'margin-top:10px' }, nm, h('button', { cls: 'b', text: 'Add branch', on: { click: function () {
+      var name = nm.value.trim(); if (!name) return;
+      var id = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16); if (!/^[a-z]/.test(id)) id = 'b' + id; id = id.slice(0, 16);
+      if (id.length < 2 || list.some(function (x) { return x.id === id; })) { toast('That branch already exists.'); return; }
+      saveMaster('branches', list.concat([{ id: id, name: name, active: true }]));
+    } } })));
+}
 function backupCard() {
   var file = h('input', { type: 'file', accept: '.json,application/json', id: 'imp_f' }), msg = h('div', { cls: 'msg', id: 'imp_m' });
   var go = h('button', { cls: 'b pri', id: 'imp_s', text: S.mode === 'local' ? 'Load backup' : 'Import into the sheet', disabled: !isAdmin() });
+  var ib = select(branches().map(function (b) { return [b.id, b.name]; }), 'bharuch', function () {}, 'Branch for an old backup'); ib.id = 'imp_b';
   go.addEventListener('click', function () {
     var f = file.files && file.files[0]; if (!f) { msg.className = 'msg e'; msg.textContent = 'Choose the backup file first.'; return; }
     var rd = new FileReader();
     rd.onload = function () {
-      var conv; try { conv = convertBackup(JSON.parse(rd.result)); } catch (e) { msg.className = 'msg e'; msg.textContent = 'This file could not be read: ' + e.message; return; }
+      var conv; try { conv = convertBackup(JSON.parse(rd.result), ib.value); } catch (e) { msg.className = 'msg e'; msg.textContent = 'This file could not be read: ' + e.message; return; }
       importCells(conv, msg);
     };
     rd.readAsText(f);
   });
   return h('div', { cls: 'card' }, h('h2', { text: 'Backup and carry-over' }),
-    h('p', { cls: 'sub', text: 'Load a backup from your old dashboard (hospital_data_….json) or from this one. Old backups also hold the old sheet link: that is ignored. Numbers already entered in this app are kept.' }),
-    h('div', { cls: 'row' }, file, go), msg,
+    h('p', { cls: 'sub', text: 'Load a backup from your old dashboard (hospital_data_….json) or from this one. An old dashboard backup has no branches, so pick the branch its numbers belong to. Old backups also hold the old sheet link: that is ignored. Numbers already entered in this app are kept.' }),
+    h('div', { cls: 'row' }, file, h('span', { text: 'Old backup is for' }), ib, go), msg,
     h('div', { cls: 'row', style: 'margin-top:12px' },
       h('button', { cls: 'b', text: 'Download backup', on: { click: function () {
         var cells = {}; Object.keys(S.cells).forEach(function (k) { if (S.cells[k].v !== '') cells[k] = S.cells[k].v; }); Object.keys(S.outbox).forEach(function (k) { cells[k] = S.outbox[k]; });
@@ -1133,26 +1233,26 @@ function backupCard() {
         document.body.appendChild(a); a.click(); a.remove();
       } } }),
       h('button', { cls: 'b', text: 'Download all months as CSV', on: { click: function () {
-        var ys = allYears(), fl = entryFields(), rows = [['year', 'month'].concat(fl.map(function (f) { return f.key; })).concat(PROC.map(function (p) { return p.key; }))];
-        ys.forEach(function (y) { for (var m = 1; m <= 12; m++) { var r = [y, m].concat(fl.map(function (f) { var v = mv(y, m, f.key); return v === null ? '' : v; })).concat(PROC.map(function (p) { var v = pmv(y, m, p.key); return v === null ? '' : v; })); if (r.slice(2).some(function (v) { return v !== ''; })) rows.push(r); } });
+        var ys = allYears(), fl = entryFields(), rows = [['branch', 'year', 'month'].concat(fl.map(function (f) { return f.key; })).concat(PROC.map(function (p) { return p.key; }))];
+        myBranches().forEach(function (b) { ys.forEach(function (y) { for (var m = 1; m <= 12; m++) { var r = [b.name, y, m].concat(fl.map(function (f) { var v = mv(y, m, f.key, b.id); return v === null ? '' : v; })).concat(PROC.map(function (p) { var v = pmv(y, m, p.key, b.id); return v === null ? '' : v; })); if (r.slice(3).some(function (v) { return v !== ''; })) rows.push(r); } }); });
         downloadCsv(rows, 'hospital_dashboard_months');
       } } })));
 }
 /** Old dashboard backup or this app's backup → {cells:[{k,v}], masters}. */
-function convertBackup(d) {
-  var cells = [], masters = {};
+function convertBackup(d, branch) {
+  var cells = [], masters = {}, B = /^[a-z][a-z0-9]{1,15}$/.test(branch || '') ? branch : 'bharuch';
   if (d && d.app === 'care-cure-dashboard' && d.cells) {
-    Object.keys(d.cells).forEach(function (k) { cells.push({ k: k, v: String(d.cells[k]) }); });
+    Object.keys(d.cells).forEach(function (k) { var kk = OLD_KEY_RE.test(k) ? (function (p) { return [p[0], B].concat(p.slice(1)).join('|'); })(k.split('|')) : k; cells.push({ k: kk, v: String(d.cells[k]) }); });
     return { cells: cells, masters: d.masters || {}, note: '' };
   }
   if (!d || typeof d !== 'object' || (!d.monthly && !d.annual && !d.procMonthly && !d.procAnnual)) throw new Error('not a dashboard backup');
   var ok = function (v) { return v !== null && v !== undefined && v !== '' && isFinite(Number(v)) && Number(v) >= 0; };
   var fkey = /^[a-z][a-z0-9_]{0,30}$/;
-  Object.keys(d.monthly || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; (d.monthly[y] || []).forEach(function (row, i) { if (!row || i > 11) return; Object.keys(row).forEach(function (f) { if (fkey.test(f) && ok(row[f])) cells.push({ k: 'm|' + y + '|' + (i + 1) + '|' + f, v: String(row[f]) }); }); }); });
-  Object.keys(d.annual || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; Object.keys(d.annual[y] || {}).forEach(function (f) { if (fkey.test(f) && ok(d.annual[y][f])) cells.push({ k: 'a|' + y + '|' + f, v: String(d.annual[y][f]) }); }); });
+  Object.keys(d.monthly || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; (d.monthly[y] || []).forEach(function (row, i) { if (!row || i > 11) return; Object.keys(row).forEach(function (f) { if (fkey.test(f) && ok(row[f])) cells.push({ k: 'm|' + B + '|' + y + '|' + (i + 1) + '|' + f, v: String(row[f]) }); }); }); });
+  Object.keys(d.annual || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; Object.keys(d.annual[y] || {}).forEach(function (f) { if (fkey.test(f) && ok(d.annual[y][f])) cells.push({ k: 'a|' + B + '|' + y + '|' + f, v: String(d.annual[y][f]) }); }); });
   var pk = /^(ivf|iui|fol)(_c)?$/;
-  Object.keys(d.procMonthly || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; (d.procMonthly[y] || []).forEach(function (row, i) { if (!row || i > 11) return; Object.keys(row).forEach(function (f) { if (pk.test(f) && ok(row[f])) cells.push({ k: 'pm|' + y + '|' + (i + 1) + '|' + f, v: String(row[f]) }); }); }); });
-  Object.keys(d.procAnnual || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; Object.keys(d.procAnnual[y] || {}).forEach(function (f) { if (pk.test(f) && ok(d.procAnnual[y][f])) cells.push({ k: 'pa|' + y + '|' + f, v: String(d.procAnnual[y][f]) }); }); });
+  Object.keys(d.procMonthly || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; (d.procMonthly[y] || []).forEach(function (row, i) { if (!row || i > 11) return; Object.keys(row).forEach(function (f) { if (pk.test(f) && ok(row[f])) cells.push({ k: 'pm|' + B + '|' + y + '|' + (i + 1) + '|' + f, v: String(row[f]) }); }); }); });
+  Object.keys(d.procAnnual || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; Object.keys(d.procAnnual[y] || {}).forEach(function (f) { if (pk.test(f) && ok(d.procAnnual[y][f])) cells.push({ k: 'pa|' + B + '|' + y + '|' + f, v: String(d.procAnnual[y][f]) }); }); });
   if (Array.isArray(d.customCats) && d.customCats.length) masters.fields = d.customCats.filter(function (c) { return c && fkey.test(c.key); }).map(function (c) { return { key: c.key, label: String(c.label || c.key).slice(0, 60), unit: c.unit === 'lakhs' ? 'lakhs' : 'count' }; });
   if (d.settings && d.settings.currency) masters.settings = { currency: ['auto', 'lakhs', 'crores'].indexOf(d.settings.currency) >= 0 ? d.settings.currency : 'auto' };
   var note = Array.isArray(d.cycles) && d.cycles.length ? d.cycles.length + ' single cycle records in the old file were not carried over (this dashboard counts cycles per month).' : '';
