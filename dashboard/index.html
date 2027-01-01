@@ -279,7 +279,37 @@ function yearAgg(m, y) { var ms = monthsWithData(m, y); return ms.length ? agg(m
  * Like-for-like: this period's months with data against the same months of the year before.
  * Returns {cur, prev, note}. prev is null when last year lacks some of those months.
  */
+/**
+ * All branches: the figure shown is every branch added up, but the change is worked out like for like,
+ * only over branches that have a figure in both years, so a branch that is new this year doesn't show as growth.
+ */
 function compare(m, y, months) {
+  var ids = scopeIds();
+  if (S.branch !== 'all' || ids.length < 2) return compareOne(m, y, months);
+  var all = compareOne(m, y, months);
+  if (!all.cur) return all;
+  var per = ids.map(function (id) { return { id: id, c: withBranch(id, function () { return compareOne(m, y, months); }) }; });
+  var gap = per.filter(function (p) { return p.c.cur && !p.c.prev; });
+  var fresh = gap.filter(function (p) { return !withBranch(p.id, function () { return yearAgg(m, y - 1); }); });
+  if (!fresh.length || fresh.length < gap.length) return all;   // only a branch with nothing at all last year counts as new
+  var both = per.filter(function (p) { return p.c.cur && p.c.prev; });
+  var names = function (l) { return l.map(function (p) { return branchName(p.id); }).join(', '); };
+  if (!both.length) return { cur: all.cur, prev: null, note: 'no branch has a figure for last year' };
+  var cmp, prev;
+  if (m.kind === 'rate') {
+    if (both.some(function (p) { return p.c.prev.den === undefined; })) return { cur: all.cur, prev: null, note: names(fresh) + ' has no figure for last year' };
+    var cn = 0, cd = 0, pn = 0, pd = 0;
+    both.forEach(function (p) { cn += p.c.cur.num; cd += p.c.cur.den; pn += p.c.prev.num; pd += p.c.prev.den; });
+    cmp = { value: cn / cd * 100 }; prev = { value: pn / pd * 100, num: pn, den: pd };
+  } else {
+    var cv = 0, pv = 0; both.forEach(function (p) { cv += p.c.cur.value; pv += p.c.prev.value; });
+    cmp = { value: cv }; prev = { value: pv };
+  }
+  return { cur: all.cur, prev: prev, cmp: cmp, note: 'change is ' + names(both) + ' only; ' + names(fresh) + ' has no figure for last year' };
+}
+/** The change for a compare() result, like for like. */
+function chg(m, c, cur) { return change(m, c.cmp || cur || c.cur, c.prev); }
+function compareOne(m, y, months) {
   var cur = agg(m, y, months);
   if (!cur) return { cur: null, prev: null };
   var prevAll = agg(m, y - 1, cur.months);
@@ -705,7 +735,7 @@ function shownMeasures(months) {
 function tileFor(m, y, months) {
   var c = compare(m, y, months);
   var cur = c.cur || (months.length === 12 ? annAgg(m, y) : null);
-  var ch = change(m, cur, c.prev), f = fmtOf(m);
+  var ch = chg(m, c, cur), f = fmtOf(m);
   var t = h('div', { cls: 'tile', id: 'tile-' + m.id },
     h('div', { cls: 'l', text: m.label }),
     h('div', { cls: 'v', text: cur ? f(cur.value) : '—' }),
@@ -714,10 +744,7 @@ function tileFor(m, y, months) {
   if (cur && cur.n && months.length > 1 && cur.n < months.length) notes.push(cur.n + ' of ' + months.length + ' months entered');
   if (cur && cur.src === 'annual') notes.push('yearly total only');
   if (c.prev && c.note) notes.push(c.note);
-  if (S.branch === 'all' && cur && c.prev) {
-    var newB = myBranches().filter(function (b) { return withBranch(b.id, function () { var x = compare(m, y, months); return x.cur && !x.prev; }); }).map(function (b) { return b.name; });
-    if (newB.length) notes.push('includes ' + newB.join(', ') + ', which has no figure for last year');
-  }
+
   var tg = m.target && targets()[m.target];
   if (tg && cur && m.kind !== 'rate') { var full = Number(tg) * (cur.n || months.length); notes.push('target ' + f(full) + ' · ' + Math.round(cur.value / full * 100) + '%'); }
   if (notes.length) t.appendChild(h('div', { cls: 'n', text: notes.join(' · ') }));
@@ -729,7 +756,7 @@ function leadLine(y, months) {
   var bits = [];
   function part(m, c, name) {
     if (!c.cur) return;
-    var ch = change(m, c.cur, c.prev);
+    var ch = chg(m, c);
     bits.push(name + ' ' + fmtOf(m)(c.cur.value) + (ch === null ? '' : ' (' + (ch >= 0 ? 'up ' : 'down ') + Math.abs(ch).toFixed(1) + (m.kind === 'rate' ? ' pts' : '%') + ')'));
   }
   part(d, cd, 'deliveries'); part(o, co, 'OPD'); part(r, cr, 'LSCS rate');
@@ -781,7 +808,7 @@ function branchCard(list, y, months) {
       var c = withBranch(b.id, function () { return compare(m, y, months); });
       var td = h('td'); tr.appendChild(td);
       if (!c.cur) { td.textContent = '—'; return; }
-      var ch = change(m, c.cur, c.prev);
+      var ch = chg(m, c);
       td.appendChild(h('div', { style: 'font-weight:600', text: f(c.cur.value) }));
       td.appendChild(h('div', { cls: 'small ' + (ch === null || ch === 0 ? 'flat' : isGood(m, ch) ? 'up' : 'down'), text: ch === null ? 'new' : fmtChange(m, ch) }));
       if (b.id !== 'all' && m.kind !== 'rate' && tot) { var pct = Math.max(0, Math.min(100, c.cur.value / tot * 100)); td.appendChild(h('div', { title: Math.round(pct) + '% of total', style: 'height:4px;border-radius:2px;margin-top:3px;background:linear-gradient(90deg,var(--c26) ' + pct + '%,var(--line) ' + pct + '%)' })); }
@@ -860,13 +887,13 @@ function heatCard(y) {
   ms.forEach(function (m) {
     var row = h('tr', null, h('td', { text: m.label })), f = fmtOf(m);
     for (var i = 1; i <= 13; i++) {
-      var c = i <= 12 ? compare(m, y, [i]) : compare(m, y, range(1, 12)), ch = change(m, c.cur, c.prev);
+      var c = i <= 12 ? compare(m, y, [i]) : compare(m, y, range(1, 12)), ch = chg(m, c);
       var td = h('td', { cls: 'h' });
       if (ch === null) td.textContent = '—';
       else {
         td.textContent = (ch > 0 ? '+' : '') + ch.toFixed(m.kind === 'rate' ? 1 : 0) + (m.kind === 'rate' ? '' : '%');
         td.style.background = ch === 0 ? '' : heatColor(isGood(m, ch), Math.min(1, Math.abs(ch) / (m.kind === 'rate' ? 10 : 30)));
-        td.title = (i <= 12 ? MON[i - 1] : 'Year') + ': ' + f(c.prev.value) + ' → ' + f(c.cur.value);
+        td.title = (i <= 12 ? MON[i - 1] : 'Year') + ': ' + f(c.prev.value) + ' → ' + f((c.cmp || c.cur).value) + (c.note ? ' (' + c.note + ')' : '');
       }
       row.appendChild(td);
     }
@@ -1027,17 +1054,17 @@ function reportTab(sec) {
   var tbl = h('table', { cls: 't', style: 'margin-top:12px' }, h('thead', null, h('tr', null, rows[0].map(function (t) { return h('th', { text: t }); }))));
   var tb = h('tbody');
   ms.forEach(function (m) {
-    var c = compare(m, y, months), cur = c.cur || annAgg(m, y), ch = change(m, cur, c.prev), f = fmtOf(m);
+    var c = compare(m, y, months), cur = c.cur || annAgg(m, y), ch = chg(m, c, cur), f = fmtOf(m);
     rows.push([m.label, cur ? f(cur.value) : '', c.prev ? f(c.prev.value) : '', ch === null ? '' : fmtChange(m, ch)]);
     tb.appendChild(h('tr', null, h('td', { text: m.label }), h('td', { text: cur ? f(cur.value) : '—' }), h('td', { text: c.prev ? f(c.prev.value) : '—' }),
-      h('td', { cls: ch === null || ch === 0 ? 'flat' : isGood(m, ch) ? 'up' : 'down', text: ch === null ? (c.note || '—') : fmtChange(m, ch) })));
+      h('td', { cls: ch === null || ch === 0 ? 'flat' : isGood(m, ch) ? 'up' : 'down', text: ch === null ? (c.note || '—') : fmtChange(m, ch) + (c.cmp ? ' (' + c.note + ')' : '') })));
   });
   tbl.appendChild(tb); rep.appendChild(h('div', { cls: 'tw' }, tbl));
   sec.appendChild(rep);
   if (S.branch === 'all' && myBranches().length > 1 && ms.length) {
     var bc = branchCard(ms, y, months); sec.appendChild(bc);
     myBranches().forEach(function (b) {
-      withBranch(b.id, function () { ms.forEach(function (m) { var c = compare(m, y, months), ch = change(m, c.cur, c.prev); if (c.cur) rows.push([b.name + ': ' + m.label, fmtOf(m)(c.cur.value), c.prev ? fmtOf(m)(c.prev.value) : '', ch === null ? '' : fmtChange(m, ch)]); }); });
+      withBranch(b.id, function () { ms.forEach(function (m) { var c = compare(m, y, months), ch = chg(m, c); if (c.cur) rows.push([b.name + ': ' + m.label, fmtOf(m)(c.cur.value), c.prev ? fmtOf(m)(c.prev.value) : '', ch === null ? '' : fmtChange(m, ch)]); }); });
     });
   }
   if (S.rptType === 'month') sec.appendChild(heatCard(y));
