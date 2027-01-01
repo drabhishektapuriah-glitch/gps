@@ -1,5 +1,5 @@
 /* Care & Cure Hospital Dashboard: lets the app open without network. Hospital numbers and sheet calls are never cached here. */
-var CACHE = 'cc-dash-3';
+var CACHE = 'cc-dash-4';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {

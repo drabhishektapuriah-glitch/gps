@@ -293,7 +293,7 @@ function compare(m, y, months) {
   var fresh = gap.filter(function (p) { return !withBranch(p.id, function () { return yearAgg(m, y - 1); }); });
   if (!fresh.length || fresh.length < gap.length) return all;   // only a branch with nothing at all last year counts as new
   var both = per.filter(function (p) { return p.c.cur && p.c.prev; });
-  var names = function (l) { return l.map(function (p) { return branchName(p.id); }).join(', '); };
+  var names = function (l) { var n = l.map(function (p) { return branchName(p.id); }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n.join(''); };
   if (!both.length) return { cur: all.cur, prev: null, note: 'no branch has a figure for last year' };
   var cmp, prev;
   if (m.kind === 'rate') {
@@ -305,7 +305,7 @@ function compare(m, y, months) {
     var cv = 0, pv = 0; both.forEach(function (p) { cv += p.c.cur.value; pv += p.c.prev.value; });
     cmp = { value: cv }; prev = { value: pv };
   }
-  return { cur: all.cur, prev: prev, cmp: cmp, note: 'change is ' + names(both) + ' only; ' + names(fresh) + ' has no figure for last year' };
+  return { cur: all.cur, prev: prev, cmp: cmp, note: 'change is ' + names(both) + ' only; ' + names(fresh) + (fresh.length > 1 ? ' have' : ' has') + ' no figure for last year' };
 }
 /** The change for a compare() result, like for like. */
 function chg(m, c, cur) { return change(m, c.cmp || cur || c.cur, c.prev); }
