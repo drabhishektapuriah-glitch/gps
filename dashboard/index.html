@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Care &amp; Cure Hospital Dashboard</title>
+<meta name="theme-color" content="#1d3557">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --line:#e3e7ec; --fg:#1f2933; --muted:#66727f;
+  --c26:#2563eb; --c25:#a3acb9; --ok:#15803d; --okbg:#dcfce7; --bad:#b91c1c; --badbg:#fee2e2; --warn:#b45309; --warnbg:#fef3c7;
+  --accent:#1d3557; --r:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1418; --card:#171e24; --line:#2a333b; --fg:#e6ebef; --muted:#9aa6b2; --c26:#60a5fa; --c25:#56616d;
+    --ok:#4ade80; --okbg:#14321f; --bad:#f87171; --badbg:#3a1616; --warn:#fbbf24; --warnbg:#3a2c0c; --accent:#93c5fd; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header.top h1{font-size:16px;margin:0;font-weight:650;color:var(--accent);flex:1;min-width:160px}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;cursor:default}
+.pill.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+.pill.busy{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.pill.bad{background:var(--badbg);color:var(--bad);border-color:transparent;font-weight:600;cursor:pointer}
+.pill.grey{color:var(--muted)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:49px;z-index:19}
+nav.tabs button{border:0;background:transparent;padding:7px 12px;border-radius:8px;font:inherit;color:var(--muted);white-space:nowrap;cursor:pointer}
+nav.tabs button.on{background:var(--accent);color:var(--card);font-weight:600}
+main{max-width:1280px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 4px;font-weight:650}
+h3{font-size:14px;margin:0;font-weight:600}
+.sub{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+select,input,button{font:inherit;color:var(--fg)}
+select,input[type=text],input[type=tel],input[type=password],input[type=number],input[type=url]{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:36px}
+button.b{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;min-height:36px}
+button.b.pri{background:var(--accent);color:var(--card);border-color:var(--accent);font-weight:600}
+button.b.dan{color:var(--bad);border-color:var(--bad)}
+button.b:disabled{opacity:.5;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:8px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer;background:var(--card);color:var(--muted)}
+.chip.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.lead{font-size:15px;margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.tile .l{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-size:24px;font-weight:650;margin:4px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .c{font-size:12px;font-variant-numeric:tabular-nums}
+.tile .n{font-size:11px;color:var(--muted)}
+.up{color:var(--ok)} .down{color:var(--bad)} .flat{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--muted);font-size:11px}
+.chart .gl{stroke:var(--line)}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.15);border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;z-index:5}
+.tip b{font-weight:600}
+.key{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:2px 0 8px;flex-wrap:wrap}
+.key i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.t{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t th{font-size:12px;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
+table.t th:first-child,table.t td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+table.t tr.tot td{font-weight:650;background:var(--bg)}
+table.t tr.tot td:first-child{background:var(--bg)}
+table.heat td.h{text-align:center;border-radius:6px;min-width:46px}
+td.in{padding:2px 3px}
+td.in input{width:78px;text-align:right;min-height:32px;padding:4px 6px;border-color:transparent;background:transparent}
+td.in input:focus{border-color:var(--accent);background:var(--card);outline:none}
+td.in.pend input{background:var(--warnbg)}
+td.in.err input{background:var(--badbg);color:var(--bad)}
+td.in.done input{background:var(--okbg);transition:background 1.2s}
+td.in input:disabled{color:var(--fg);opacity:1}
+.note{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:12.5px;margin:8px 0}
+.msg{font-size:13px;margin-top:6px}
+.msg.e{color:var(--bad)} .msg.o{color:var(--ok)}
+#redbar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bad);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(0,0,0,.25);font-weight:600}
+#redbar button{background:#fff;color:var(--bad);border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;background:var(--fg);color:var(--card);padding:9px 16px;border-radius:10px;font-size:13px;z-index:60;max-width:90vw}
+.login{max-width:380px;margin:40px auto}
+.login label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+.login input{width:100%}
+.check{border-left:4px solid var(--warn);padding:8px 12px;margin:8px 0;background:var(--bg);border-radius:6px}
+.check.bad{border-color:var(--bad)}
+.check b{display:block}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+@media (max-width:560px){ main{padding:10px} .tile .v{font-size:20px} .card{padding:12px} }
+@media print{
+  header.top,nav.tabs,#redbar,#toast,.noprint{display:none!important}
+  body{background:#fff;color:#000}
+  main{max-width:none;padding:0}
+  .card,.tile{border-color:#ccc;break-inside:avoid}
+  section[hidden]{display:none!important}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Care &amp; Cure Hospital Dashboard</h1>
+  <span id="who" class="small muted"></span>
+  <span id="pill" class="pill grey">Starting…</span>
+</header>
+<nav class="tabs" id="tabs" hidden>
+  <button data-tab="dash" class="on">Dashboard</button>
+  <button data-tab="entry">Enter monthly</button>
+  <button data-tab="proc">IVF · IUI · FS</button>
+  <button data-tab="legacy">Old years</button>
+  <button data-tab="forecast">Forecast</button>
+  <button data-tab="report">Reports</button>
+  <button data-tab="checks">Data checks</button>
+  <button data-tab="settings">Settings</button>
+</nav>
+<main id="main"></main>
+<div id="redbar" hidden></div>
+<script>
+/* Care & Cure Hospital Dashboard hd1.0 — page code. Data lives in the sheet script (Code.gs); this page keeps a copy on the phone. */
+(function () {
+'use strict';
+var APP_VERSION = 'hd1.0';
+var BUILT_IN_API = '';
+var PULL_MS = 15000;
+var RETRY = [3, 8, 15, 30, 60];
+var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var FIRST_YEAR = 2020;
+
+var BASE = [
+  { key: 'opd', label: 'OPD', unit: 'count' },
+  { key: 'opd_new', label: 'New OPD', unit: 'count' },
+  { key: 'usg', label: 'USG', unit: 'count' },
+  { key: 'anc', label: 'ANC registrations', unit: 'count' },
+  { key: 'normal', label: 'Normal del', unit: 'count' },
+  { key: 'lscs', label: 'LSCS', unit: 'count' },
+  { key: 'total_del', label: 'Total del', unit: 'count' },
+  { key: 'lap', label: 'Laparoscopy', unit: 'count' },
+  { key: 'ipd', label: 'IPD admissions', unit: 'count' },
+  { key: 'rev', label: 'Revenue (₹ lakhs)', unit: 'lakhs' }
+];
+var PROC = [
+  { key: 'ivf', label: 'IVF cycles' }, { key: 'ivf_c', label: 'IVF conceived' },
+  { key: 'iui', label: 'IUI cycles' }, { key: 'iui_c', label: 'IUI conceived' },
+  { key: 'fol', label: 'Follicular study' }, { key: 'fol_c', label: 'FS conceived' }
+];
+var GROUPS = ['Key', 'Patients', 'Obstetric', 'Surgery', 'IVF', 'Money', 'All'];
+
+/* ============================ STATE ============================ */
+var LS = {
+  get: function (k, d) { try { var v = localStorage.getItem('hd:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem('hd:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del: function (k) { try { localStorage.removeItem('hd:' + k); } catch (e) {} }
+};
+var cache = LS.get('cache', null) || { rev: 0, cells: {}, masters: {} };
+var S = {
+  api: BUILT_IN_API || LS.get('api', ''),
+  mode: LS.get('mode', ''),            // 'sheet' | 'local' | ''
+  session: LS.get('session', ''),
+  user: LS.get('user', null),
+  rev: cache.rev || 0, cells: cache.cells || {}, masters: cache.masters || {},
+  outbox: LS.get('outbox', {}),
+  flushing: false, pulling: false, fail: 0, retryAt: 0, retryTimer: null, lastOk: 0, pullFail: 0,
+  tab: 'dash', view: 'month', year: null, month: null, quarter: null, group: 'Key', rptType: 'month'
+};
+if (BUILT_IN_API && !S.mode) S.mode = 'sheet';
+function persist() { if (!LS.set('cache', { rev: S.rev, cells: S.cells, masters: S.masters })) toast('This phone is out of storage space.'); }
+function persistOutbox() { LS.set('outbox', S.outbox); }
+function outCount() { return Object.keys(S.outbox).length; }
+function canEdit() { return S.mode === 'local' || (S.user && (S.user.role === 'admin' || S.user.role === 'entry')); }
+function isAdmin() { return S.mode === 'local' || (S.user && S.user.role === 'admin'); }
+
+/* ============================ DATA ============================ */
+function raw(k) {
+  var v = Object.prototype.hasOwnProperty.call(S.outbox, k) ? S.outbox[k] : (S.cells[k] ? S.cells[k].v : '');
+  if (v === '' || v === null || v === undefined) return null;
+  var n = Number(v); return isFinite(n) ? n : null;
+}
+function mv(y, m, f) { return raw('m|' + y + '|' + m + '|' + f); }
+function av(y, f) { return raw('a|' + y + '|' + f); }
+function pmv(y, m, f) { return raw('pm|' + y + '|' + m + '|' + f); }
+function pav(y, f) { return raw('pa|' + y + '|' + f); }
+function customFields() { return (S.masters.fields || []).filter(function (f) { return f && /^[a-z][a-z0-9_]{0,30}$/.test(f.key); }); }
+function entryFields() { return BASE.concat(customFields().map(function (f) { return { key: f.key, label: f.label, unit: f.unit === 'lakhs' ? 'lakhs' : 'count' }; })); }
+function targets() { return S.masters.targets || {}; }
+
+function countMeasure(id, label, group, f, opts) {
+  opts = opts || {};
+  return { id: id, label: label, group: group, kind: opts.unit === 'lakhs' ? 'lakhs' : 'count',
+    mon: function (y, m) { return mv(y, m, f); }, ann: function (y) { return av(y, f); }, target: opts.target };
+}
+/** Deliveries: Total del when entered, else Normal + LSCS. */
+function deliveries(y, m) {
+  var t = mv(y, m, 'total_del'); if (t !== null) return t;
+  var n = mv(y, m, 'normal'), l = mv(y, m, 'lscs');
+  return n !== null || l !== null ? (n || 0) + (l || 0) : null;
+}
+function procCount(id, label, t) {
+  return { id: id, label: label, group: 'IVF', kind: 'count', mon: function (y, m) { return pmv(y, m, t); }, ann: function (y) { return pav(y, t); } };
+}
+function procRate(id, label, t) {
+  return { id: id, label: label, group: 'IVF', kind: 'rate',
+    mon: function (y, m) { var a = pmv(y, m, t), b = pmv(y, m, t + '_c'); return a ? { num: b || 0, den: a } : null; },
+    ann: function (y) { var a = pav(y, t), b = pav(y, t + '_c'); return a ? { num: b || 0, den: a } : null; } };
+}
+function measures() {
+  var list = [
+    countMeasure('opd', 'OPD visits', 'Patients', 'opd', { target: 'opd' }),
+    countMeasure('opd_new', 'New OPD', 'Patients', 'opd_new'),
+    countMeasure('anc', 'ANC registrations', 'Obstetric', 'anc'),
+    countMeasure('usg', 'USG', 'Patients', 'usg'),
+    { id: 'deliveries', label: 'Deliveries', group: 'Obstetric', kind: 'count', target: 'deliveries', mon: deliveries,
+      ann: function (y) { var t = av(y, 'total_del'); if (t !== null) return t; var n = av(y, 'normal'), l = av(y, 'lscs'); return n !== null || l !== null ? (n || 0) + (l || 0) : null; } },
+    countMeasure('normal', 'Normal deliveries', 'Obstetric', 'normal'),
+    countMeasure('lscs', 'LSCS', 'Obstetric', 'lscs'),
+    { id: 'lscs_rate', label: 'LSCS rate', group: 'Obstetric', kind: 'rate', lowerBetter: true,
+      mon: function (y, m) { var n = mv(y, m, 'normal'), l = mv(y, m, 'lscs'); return (n !== null || l !== null) && (n || 0) + (l || 0) > 0 ? { num: l || 0, den: (n || 0) + (l || 0) } : null; },
+      ann: function (y) { var n = av(y, 'normal'), l = av(y, 'lscs'); return n !== null && l !== null && n + l > 0 ? { num: l, den: n + l } : null; } },
+    countMeasure('lap', 'Laparoscopy', 'Surgery', 'lap'),
+    countMeasure('ipd', 'IPD admissions', 'Patients', 'ipd'),
+    countMeasure('rev', 'Revenue', 'Money', 'rev', { unit: 'lakhs', target: 'rev' }),
+    procCount('ivf', 'IVF cycles', 'ivf'), procRate('ivf_rate', 'IVF pregnancy rate', 'ivf'),
+    procCount('iui', 'IUI cycles', 'iui'), procRate('iui_rate', 'IUI pregnancy rate', 'iui'),
+    procCount('fol', 'Follicular study', 'fol'), procRate('fol_rate', 'FS pregnancy rate', 'fol')
+  ];
+  customFields().forEach(function (f) { list.push(countMeasure(f.key, f.label, 'Surgery', f.key, { unit: f.unit })); });
+  return list;
+}
+var KEY_IDS = ['opd', 'deliveries', 'lscs_rate', 'lap', 'usg', 'rev', 'ivf', 'ivf_rate', 'anc', 'ipd'];
+function inGroup(m, g) { if (g === 'All') return true; if (g === 'Key') return KEY_IDS.indexOf(m.id) >= 0; return m.group === g; }
+function byId(id) { return measures().filter(function (m) { return m.id === id; })[0]; }
+
+/** Aggregate a measure over given months of a year: {value, n, months} or null. */
+function agg(m, y, months) {
+  var s = 0, num = 0, den = 0, got = [];
+  months.forEach(function (mo) {
+    var x = m.mon(y, mo); if (x === null || x === undefined) return;
+    got.push(mo);
+    if (m.kind === 'rate') { num += x.num; den += x.den; } else s += x;
+  });
+  if (!got.length) return null;
+  if (m.kind === 'rate') return den ? { value: num / den * 100, n: got.length, months: got, num: num, den: den } : null;
+  return { value: s, n: got.length, months: got };
+}
+function monthsWithData(m, y) { var o = []; for (var i = 1; i <= 12; i++) { var x = m.mon(y, i); if (x !== null && x !== undefined) o.push(i); } return o; }
+function annAgg(m, y) { var a = m.ann(y); if (a === null || a === undefined) return null; return m.kind === 'rate' ? { value: a.num / a.den * 100, n: 12, src: 'annual' } : { value: a, n: 12, src: 'annual' }; }
+/** Whole-year figure: months if any, else the old annual entry. */
+function yearAgg(m, y) { var ms = monthsWithData(m, y); return ms.length ? agg(m, y, ms) : annAgg(m, y); }
+/**
+ * Like-for-like: this period's months with data against the same months of the year before.
+ * Returns {cur, prev, note}. prev is null when last year lacks some of those months.
+ */
+function compare(m, y, months) {
+  var cur = agg(m, y, months);
+  if (!cur) return { cur: null, prev: null };
+  var prevAll = agg(m, y - 1, cur.months);
+  if (prevAll && prevAll.n === cur.n) return { cur: cur, prev: prevAll };
+  if (months.length === 12 && !monthsWithData(m, y - 1).length && (cur.n === 12 || m.kind === 'rate')) { var a = annAgg(m, y - 1); if (a) return { cur: cur, prev: a, note: cur.n < 12 ? 'against last year\'s whole-year rate' : '' }; }
+  return { cur: cur, prev: null, note: prevAll ? 'last year has ' + prevAll.n + ' of these months' : 'no figure for last year' };
+}
+function change(m, c, p) {
+  if (!c || !p) return null;
+  if (m.kind === 'rate') return c.value - p.value;
+  return p.value ? (c.value - p.value) / p.value * 100 : null;
+}
+function isGood(m, ch) { return m.lowerBetter ? ch < 0 : ch > 0; }
+function allYears() {
+  var ys = {}, now = new Date().getFullYear();
+  Object.keys(S.cells).concat(Object.keys(S.outbox)).forEach(function (k) { var y = Number(k.split('|')[1]); if (y >= 1990 && y <= 2100 && raw(k) !== null) ys[y] = 1; });
+  for (var y = FIRST_YEAR; y <= now; y++) ys[y] = 1;
+  return Object.keys(ys).map(Number).sort();
+}
+/** Latest month that has OPD or deliveries. */
+function latestMonth() {
+  var best = null;
+  Object.keys(S.cells).concat(Object.keys(S.outbox)).forEach(function (k) {
+    var p = k.split('|'); if (p[0] !== 'm' || ['opd', 'normal', 'lscs', 'total_del'].indexOf(p[3]) < 0 || raw(k) === null) return;
+    var v = Number(p[1]) * 100 + Number(p[2]); if (!best || v > best) best = v;
+  });
+  if (!best) { var d = new Date(); d.setMonth(d.getMonth() - 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }
+  return { y: Math.floor(best / 100), m: best % 100 };
+}
+
+/* ============================ FORMAT ============================ */
+function fmtCount(v) { return v === null || v === undefined || isNaN(v) ? '—' : Math.round(v).toLocaleString('en-IN'); }
+function fmtMoney(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  var mode = (S.masters.settings || {}).currency || 'auto';
+  if (mode === 'crores' || (mode === 'auto' && v >= 100)) return '₹' + (v / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' Cr';
+  return '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + ' L';
+}
+function fmtRate(v) { return v === null || v === undefined || isNaN(v) ? '—' : v.toFixed(1) + '%'; }
+function fmtOf(m) { return m.kind === 'rate' ? fmtRate : m.kind === 'lakhs' ? fmtMoney : fmtCount; }
+function fmtShort(m) {
+  if (m.kind === 'rate') return function (v) { return Math.round(v) + '%'; };
+  if (m.kind === 'lakhs') return function (v) { return v >= 100 ? (v / 100).toFixed(1) + 'Cr' : Math.round(v) + 'L'; };
+  return function (v) { return v >= 10000 ? (v / 1000).toFixed(0) + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v)); };
+}
+function fmtChange(m, ch) {
+  if (ch === null || ch === undefined || isNaN(ch)) return '';
+  var s = (ch > 0 ? '▲ ' : ch < 0 ? '▼ ' : '') + Math.abs(ch).toFixed(1) + (m.kind === 'rate' ? ' pts' : '%');
+  return s;
+}
+function periodName(y, months) {
+  if (months.length === 1) return MON[months[0] - 1] + ' ' + y;
+  if (months.length === 12) return String(y);
+  if (months.length === 3 && (months[0] - 1) % 3 === 0 && months[2] === months[0] + 2) return 'Q' + ((months[0] + 2) / 3) + ' ' + y;
+  return MON[months[0] - 1] + '–' + MON[months[months.length - 1] - 1] + ' ' + y;
+}
+function range(a, b) { var o = []; for (var i = a; i <= b; i++) o.push(i); return o; }
+
+/* ============================ DOM HELPERS ============================ */
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function h(tag, attrs) {
+  var el = document.createElement(tag);
+  if (attrs) Object.keys(attrs).forEach(function (k) {
+    var v = attrs[k]; if (v === null || v === undefined || v === false) return;
+    if (k === 'text') el.textContent = v; else if (k === 'on') Object.keys(v).forEach(function (ev) { el.addEventListener(ev, v[ev]); });
+    else if (k === 'cls') el.className = v; else el.setAttribute(k, v === true ? '' : v);
+  });
+  for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+  return el;
+}
+function add(el, c) { if (c === null || c === undefined || c === false) return; if (Array.isArray(c)) c.forEach(function (x) { add(el, x); }); else el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c); }
+var SVGNS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs, text) { var el = document.createElementNS(SVGNS, tag); if (attrs) Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); }); if (text !== undefined) el.textContent = text; return el; }
+var toastTimer;
+function toast(msg) {
+  var t = $('#toast'); if (!t) { t = h('div', { id: 'toast' }); document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+}
+function select(opts, val, onchange, label) {
+  var sel = h('select', { 'aria-label': label || '' });
+  opts.forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (String(o[0]) === String(val)) op.selected = true; sel.appendChild(op); });
+  sel.addEventListener('change', function () { onchange(sel.value); });
+  return sel;
+}
+function seg(opts, val, onclick) {
+  return h('div', { cls: 'seg', role: 'group' }, opts.map(function (o) {
+    return h('button', { cls: o[0] === val ? 'on' : '', 'aria-pressed': o[0] === val ? 'true' : 'false', on: { click: function () { onclick(o[0]); } }, text: o[1] });
+  }));
+}
+
+/* ============================ SYNC ============================ */
+function api(action, body) {
+  var payload = Object.assign({ action: action, session: S.session }, body || {});
+  var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : null;
+  return fetch(S.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow', signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (timer) clearTimeout(timer); if (!j.ok) { var e = new Error(j.error || 'The sheet refused this.'); e.code = j.code; throw e; } return j.data; },
+      function (err) { if (timer) clearTimeout(timer); var e = new Error(err && err.name === 'AbortError' ? 'The sheet took too long to answer.' : 'No connection to the sheet.'); e.code = 'net'; throw e; });
+}
+function applyCells(list) {
+  var changed = false;
+  (list || []).forEach(function (c) {
+    var old = S.cells[c.k];
+    if (!old || old.v !== c.v || old.rv !== c.rv) { S.cells[c.k] = { v: c.v, rv: c.rv, by: c.by, on: c.on }; changed = true; }
+    if (Object.prototype.hasOwnProperty.call(S.outbox, c.k) && S.outbox[c.k] === c.v && !inFlight[c.k]) { delete S.outbox[c.k]; changed = true; }
+  });
+  return changed;
+}
+function pull(force) {
+  if (S.mode !== 'sheet' || !S.session || S.pulling) return Promise.resolve(false);
+  if (!force && typeof document !== 'undefined' && document.hidden) return Promise.resolve(false);
+  S.pulling = true;
+  return api('pull', { since: S.rev }).then(function (d) {
+    S.pulling = false; S.pullFail = 0; S.lastOk = Date.now();
+    var changed = false;
+    if (d.me) { S.user = d.me; LS.set('user', d.me); }
+    if (d.cells) changed = applyCells(d.cells) || changed;
+    if (d.masters) { S.masters = d.masters; changed = true; }
+    if (d.rev !== S.rev) { S.rev = d.rev; changed = true; }
+    if (changed) { persist(); persistOutbox(); refresh(true); }
+    pill();
+    return changed;
+  }, function (e) {
+    S.pulling = false; S.pullFail++;
+    if (e.code === 'auth') signedOut();
+    pill();
+    return false;
+  });
+}
+var inFlight = {};
+var flushTimer = null;
+function queue(k, v) {
+  if (S.mode === 'local') {
+    if (v === '') delete S.cells[k]; else S.cells[k] = { v: v, rv: 0, by: 'this device', on: new Date().toISOString().slice(0, 16).replace('T', ' ') };
+    persist(); pill(); return;
+  }
+  S.outbox[k] = v; persistOutbox(); pill();
+  clearTimeout(flushTimer); flushTimer = setTimeout(flush, 500);
+}
+function flush() {
+  if (S.mode !== 'sheet' || S.flushing || !outCount() || !S.session) { pill(); return Promise.resolve(); }
+  S.flushing = true; clearTimeout(S.retryTimer); S.retryAt = 0; pill();
+  var keys = Object.keys(S.outbox).slice(0, 500), sent = {};
+  keys.forEach(function (k) { sent[k] = S.outbox[k]; inFlight[k] = 1; });
+  return api('save', { cells: keys.map(function (k) { return { k: k, v: sent[k] }; }) }).then(function (d) {
+    keys.forEach(function (k) { delete inFlight[k]; });
+    S.flushing = false; S.fail = 0; S.lastOk = Date.now();
+    (d.cells || []).forEach(function (c) { S.cells[c.k] = { v: c.v, rv: c.rv, by: c.by, on: c.on }; });
+    keys.forEach(function (k) {
+      var back = S.cells[k] ? S.cells[k].v : '';
+      if (S.outbox[k] === sent[k] && back === sent[k]) delete S.outbox[k];
+      else if (S.outbox[k] === sent[k]) { delete S.outbox[k]; } // sheet read-back is the truth
+    });
+    persist(); persistOutbox(); markCells(keys, 'done'); pill(); hideRed();
+    if (outCount()) return flush();
+    pull(true);
+  }, function (e) {
+    keys.forEach(function (k) { delete inFlight[k]; });
+    S.flushing = false; S.fail++;
+    if (e.code === 'auth') { pill(); showRed('Not saved: you were signed out. Sign in again and your numbers will be sent.'); signedOut(); return; }
+    var wait = RETRY[Math.min(S.fail - 1, RETRY.length - 1)];
+    S.retryAt = Date.now() + wait * 1000;
+    S.retryTimer = setTimeout(flush, wait * 1000);
+    markCells(keys, 'err'); pill(); showRed(null, e.message);
+  });
+}
+function markCells(keys, cls) {
+  keys.forEach(function (k) {
+    $$('td.in[data-k="' + k.replace(/"/g, '') + '"]').forEach(function (td) {
+      td.classList.remove('pend', 'err', 'done');
+      if (Object.prototype.hasOwnProperty.call(S.outbox, k)) td.classList.add(cls === 'err' ? 'err' : 'pend');
+      else if (cls === 'done') { td.classList.add('done'); setTimeout(function () { td.classList.remove('done'); }, 1400); }
+      var c = S.cells[k]; td.title = c && c.by ? 'Last saved by ' + c.by + ' on ' + c.on : '';
+    });
+  });
+}
+function pill() {
+  var p = $('#pill'); if (!p) return;
+  var n = outCount();
+  p.onclick = null;
+  if (S.mode === 'local') { p.className = 'pill grey'; p.textContent = 'On this device only'; return; }
+  if (!S.session) { p.className = 'pill grey'; p.textContent = 'Signed out'; return; }
+  if (n && S.fail) { p.className = 'pill bad'; p.textContent = 'Not saved (' + n + ')'; p.onclick = function () { flush(); }; return; }
+  if (n) { p.className = 'pill busy'; p.textContent = 'Saving ' + n + '…'; return; }
+  if (S.pullFail >= 2) { p.className = 'pill grey'; p.textContent = 'Offline · showing saved copy'; return; }
+  if (S.lastOk) { p.className = 'pill ok'; p.textContent = 'Live · saved ' + new Date(S.lastOk).toTimeString().slice(0, 5); return; }
+  p.className = 'pill busy'; p.textContent = 'Connecting…';
+}
+var redTick = null;
+function showRed(text, detail) {
+  var bar = $('#redbar'); if (!bar) return;
+  function paint() {
+    var n = outCount(); if (!n) { hideRed(); return; }
+    var secs = S.retryAt ? Math.max(0, Math.round((S.retryAt - Date.now()) / 1000)) : 0;
+    bar.replaceChildren(
+      h('span', { text: text || ('⚠ ' + n + (n === 1 ? ' number is' : ' numbers are') + ' NOT saved to the sheet yet. ' + (detail ? detail + ' ' : '') + (secs ? 'Trying again in ' + secs + ' s.' : 'Trying again…') + ' Keep this page open.') }),
+      h('span', { cls: 'spacer' }),
+      h('button', { text: 'Try now', on: { click: function () { S.fail = Math.max(S.fail, 1); flush(); } } }));
+    bar.hidden = false;
+  }
+  paint(); clearInterval(redTick); redTick = setInterval(paint, 1000);
+}
+function hideRed() { var bar = $('#redbar'); if (bar) bar.hidden = true; clearInterval(redTick); }
+function signedOut() {
+  S.session = ''; LS.del('session'); S.user = null; LS.del('user');
+  render();
+}
+window.addEventListener('beforeunload', function (e) { if (outCount()) { e.preventDefault(); e.returnValue = ''; return ''; } });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { pull(true); if (outCount()) flush(); } });
+window.addEventListener('online', function () { pull(true); if (outCount()) flush(); });
+setInterval(function () { pull(false); if (outCount() && !S.flushing && !S.retryAt) flush(); }, PULL_MS);
+setInterval(pill, 30000);
+
+/* ============================ SCREENS ============================ */
+function render() {
+  var main = $('#main'); main.replaceChildren();
+  $('#tabs').hidden = true; $('#who').textContent = '';
+  if (!S.mode) return connectScreen(main);
+  if (S.mode === 'sheet' && !S.session) return loginScreen(main);
+  $('#tabs').hidden = false;
+  $('#who').textContent = S.mode === 'local' ? '' : (S.user ? S.user.name + ' · ' + S.user.role : '');
+  $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
+  pill();
+  var sec = h('section', { id: 'tab-' + S.tab });
+  main.appendChild(sec);
+  ({ dash: dashTab, entry: entryTab, proc: procTab, legacy: legacyTab, forecast: forecastTab, report: reportTab, checks: checksTab, settings: settingsTab }[S.tab] || dashTab)(sec);
+  if (outCount() && S.fail) showRed();
+}
+/** Redraw after new data without losing the cell someone is typing in. */
+function refresh(fromSync) {
+  if (!$('#tabs') || $('#tabs').hidden) return;
+  if (fromSync && (S.tab === 'entry' || S.tab === 'proc' || S.tab === 'legacy')) {
+    $$('td.in input').forEach(function (inp) {
+      if (inp === document.activeElement) return;
+      var k = inp.closest('td').dataset.k, v = raw(k);
+      var txt = v === null ? '' : String(v); if (inp.value !== txt) inp.value = txt;
+    });
+    markCells(Object.keys(S.outbox), S.fail ? 'err' : 'pend');
+    $$('[data-live]').forEach(function (el) { el.dispatchEvent(new Event('refresh')); });
+    return;
+  }
+  if (fromSync && S.tab === 'settings') return;
+  var y = window.scrollY; render(); window.scrollTo(0, y);
+}
+document.getElementById('tabs').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-tab]'); if (!b) return;
+  S.tab = b.dataset.tab; render(); window.scrollTo(0, 0);
+});
+var resizeT; window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { if (['dash', 'forecast', 'report'].indexOf(S.tab) >= 0) refresh(false); }, 250); });
+
+function connectScreen(main) {
+  var inp = h('input', { type: 'url', id: 'api', placeholder: 'https://script.google.com/macros/s/…/exec', style: 'width:100%' });
+  var msg = h('div', { cls: 'msg', id: 'api_m' });
+  main.appendChild(h('div', { cls: 'card login' },
+    h('h2', { text: 'Connect the sheet' }),
+    h('p', { cls: 'sub', text: 'Paste the web app link of your "Hospital Dashboard" sheet script. It ends in /exec.' }),
+    inp, h('div', { cls: 'row', style: 'margin-top:10px' },
+      h('button', { cls: 'b pri', id: 'api_s', text: 'Connect', on: { click: function () {
+        var u = inp.value.trim();
+        if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(u)) { msg.className = 'msg e'; msg.textContent = 'That doesn\'t look like a web app link ending in /exec.'; return; }
+        msg.className = 'msg'; msg.textContent = 'Checking…';
+        S.api = u;
+        api('ping').then(function (d) {
+          if (d.service !== 'care-cure-dashboard') throw new Error('That link is a different script, not the Hospital Dashboard one.');
+          LS.set('api', u); S.mode = 'sheet'; LS.set('mode', 'sheet'); render();
+        }).catch(function (e) { msg.className = 'msg e'; msg.textContent = e.message; });
+      } } })),
+    msg,
+    h('hr', { style: 'border:0;border-top:1px solid var(--line);margin:16px 0' }),
+    h('p', { cls: 'sub', text: 'Want to look first? You can open the dashboard on this device only and load your backup file from Settings. Nothing is sent anywhere.' }),
+    h('button', { cls: 'b', id: 'local_s', text: 'Try on this device only', on: { click: function () { S.mode = 'local'; LS.set('mode', 'local'); S.tab = 'settings'; render(); } } })));
+}
+function loginScreen(main) {
+  var ph = h('input', { type: 'tel', id: 'lg_p', inputmode: 'numeric', autocomplete: 'username', placeholder: '10-digit mobile' });
+  var pin = h('input', { type: 'password', id: 'lg_n', inputmode: 'numeric', autocomplete: 'current-password', placeholder: '4–6 digit PIN' });
+  var msg = h('div', { cls: 'msg e', id: 'lg_m' });
+  var go = function () {
+    msg.textContent = 'Signing in…'; msg.className = 'msg';
+    api('login', { phone: ph.value, pin: pin.value }).then(function (d) {
+      S.session = d.session; S.user = d.user; LS.set('session', d.session); LS.set('user', d.user);
+      if (S.rev && S.user) { /* keep phone copy, fetch only changes */ }
+      render(); return pull(true).then(function () { if (outCount()) flush(); });
+    }).catch(function (e) { msg.className = 'msg e'; msg.textContent = e.message; });
+  };
+  pin.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  main.appendChild(h('div', { cls: 'card login' },
+    h('h2', { text: 'Sign in' }),
+    h('p', { cls: 'sub', text: 'Please sign in with your mobile number and PIN.' }),
+    h('label', { text: 'Mobile' }), ph, h('label', { text: 'PIN' }), pin,
+    h('div', { cls: 'row', style: 'margin-top:12px' }, h('button', { cls: 'b pri', id: 'lg_s', text: 'Sign in', on: { click: go } }), h('span', { cls: 'spacer' }),
+      h('button', { cls: 'b', text: 'Change sheet link', on: { click: function () { LS.del('api'); LS.del('mode'); S.api = BUILT_IN_API; S.mode = BUILT_IN_API ? 'sheet' : ''; render(); } } })),
+    msg, outCount() ? h('div', { cls: 'note', text: outCount() + ' numbers are waiting on this phone. They will be sent after you sign in.' }) : null));
+}
+
+/* ============================ CHARTS ============================ */
+function chartBox(label) { return h('div', { cls: 'chart', role: 'img', 'aria-label': label }); }
+function widthOf(box) { return Math.max(260, box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 320); }
+function niceMax(v) { if (v <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+function scaleY(lo, hi, top, bottom) { return function (v) { return bottom - (v - lo) / (hi - lo || 1) * (bottom - top); }; }
+function tipFor(box) { var t = h('div', { cls: 'tip', hidden: true }); box.appendChild(t); return t; }
+function showTip(t, box, x, y, lines) {
+  t.replaceChildren(); lines.forEach(function (l, i) { t.appendChild(h('div', null, i === 0 ? h('b', { text: l }) : l)); });
+  t.hidden = false;
+  var bw = box.clientWidth || 320, tw = t.offsetWidth || 120;
+  t.style.left = Math.max(0, Math.min(bw - tw, x - tw / 2)) + 'px'; t.style.top = Math.max(0, y - (t.offsetHeight || 40) - 8) + 'px';
+}
+function axisY(svg, ticks, y, l, r, fmt) {
+  ticks.forEach(function (v) { var yy = y(v); svg.appendChild(s('line', { x1: l, x2: r, y1: yy, y2: yy, class: 'gl' })); svg.appendChild(s('text', { x: l - 6, y: yy + 4, 'text-anchor': 'end' }, fmt(v))); });
+}
+/** Line chart: series [{name, color, values[12], dash}], months on x. */
+function lineChart(box, o) {
+  var W = widthOf(box), H = 190, L = 42, R = 10, T = 12, B = 24;
+  var vals = []; o.series.forEach(function (se) { se.values.forEach(function (v) { if (v !== null) vals.push(v); }); });
+  if (o.target) vals.push(o.target);
+  if (!vals.length) { box.appendChild(h('div', { cls: 'muted small', style: 'padding:40px 0;text-align:center', text: 'Not entered yet' })); return; }
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  var pad = (hi - lo) * 0.2 || hi * 0.1 || 1; lo = Math.max(0, lo - pad); hi = hi + pad;
+  if (o.zero) lo = 0;
+  var step = niceMax((hi - lo) / 3); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  var y = scaleY(lo, hi, T, H - B), n = o.labels.length, x = function (i) { return L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1)); };
+  var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H });
+  var ticks = []; for (var t = lo; t <= hi + 1e-9; t += step) ticks.push(t);
+  axisY(svg, ticks, y, L, W - R, o.short);
+  o.labels.forEach(function (lb, i) { if (W < 360 && i % 2) return; svg.appendChild(s('text', { x: x(i), y: H - 6, 'text-anchor': 'middle' }, lb)); });
+  if (o.target) { var ty = y(o.target); svg.appendChild(s('line', { x1: L, x2: W - R, y1: ty, y2: ty, stroke: 'var(--warn)', 'stroke-dasharray': '4 4', 'stroke-width': 1.5 })); svg.appendChild(s('text', { x: W - R, y: ty - 4, 'text-anchor': 'end', style: 'fill:var(--warn)' }, 'target')); }
+  o.series.forEach(function (se) {
+    var d = '', pen = false;
+    se.values.forEach(function (v, i) { if (v === null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
+    svg.appendChild(s('path', { d: d, fill: 'none', stroke: se.color, 'stroke-width': se.bold ? 2.5 : 2, 'stroke-dasharray': se.dash || '', 'stroke-linejoin': 'round' }));
+    se.values.forEach(function (v, i) { if (v !== null) svg.appendChild(s('circle', { cx: x(i), cy: y(v), r: se.bold ? 3 : 2.5, fill: se.color })); });
+  });
+  var rule = s('line', { x1: 0, x2: 0, y1: T, y2: H - B, stroke: 'var(--muted)', 'stroke-width': 1, opacity: 0 }); svg.appendChild(rule);
+  var hit = s('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent' }); svg.appendChild(hit);
+  box.appendChild(svg);
+  var tip = tipFor(box);
+  hit.addEventListener('pointermove', function (ev) {
+    var rect = svg.getBoundingClientRect(), sc = rect.width ? W / rect.width : 1;
+    var px = (ev.clientX - rect.left) * sc, i = Math.max(0, Math.min(n - 1, Math.round((px - L) / ((W - L - R) / (n - 1 || 1)))));
+    rule.setAttribute('x1', x(i)); rule.setAttribute('x2', x(i)); rule.setAttribute('opacity', 0.4);
+    var lines = [o.tipLabels ? o.tipLabels[i] : o.labels[i]];
+    o.series.forEach(function (se) { lines.push(se.name + ': ' + (se.values[i] === null ? 'not entered' : o.fmt(se.values[i]))); });
+    if (o.series.length === 2 && o.series[0].values[i] !== null && o.series[1].values[i] !== null && o.changeOf) lines.push(o.changeOf(o.series[1].values[i], o.series[0].values[i]));
+    showTip(tip, box, x(i) / sc, 30, lines);
+  });
+  hit.addEventListener('pointerleave', function () { tip.hidden = true; rule.setAttribute('opacity', 0); });
+}
+/** Paired bars: groups (e.g. Q1..Q4), a = last year, b = this year. */
+function pairChart(box, o) {
+  var W = widthOf(box), H = 200, L = 42, R = 8, T = 24, B = 24;
+  var vals = o.a.concat(o.b).filter(function (v) { return v !== null; });
+  if (!vals.length) { box.appendChild(h('div', { cls: 'muted small', style: 'padding:40px 0;text-align:center', text: 'Not entered yet' })); return; }
+  var hi = niceMax(Math.max.apply(null, vals) * 1.15), y = scaleY(0, hi, T, H - B);
+  var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H });
+  axisY(svg, [0, hi / 2, hi], y, L, W - R, o.short);
+  var gw = (W - L - R) / o.groups.length, bw = Math.min(34, gw * 0.34), tip = null;
+  o.groups.forEach(function (g, i) {
+    var cx = L + gw * i + gw / 2;
+    [[o.a[i], 'var(--c25)', o.aName, cx - bw - 1], [o.b[i], 'var(--c26)', o.bName, cx + 1]].forEach(function (p) {
+      if (p[0] === null) return;
+      var r = s('rect', { x: p[3], y: y(p[0]), width: bw, height: Math.max(0, y(0) - y(p[0])), rx: 3, fill: p[1] });
+      r.addEventListener('pointermove', function () { showTip(tip, box, (p[3] + bw / 2) * (box.clientWidth || W) / W, y(p[0]) * (box.clientWidth || W) / W, [g + ' ' + p[2], o.fmt(p[0])]); });
+      r.addEventListener('pointerleave', function () { tip.hidden = true; });
+      svg.appendChild(r);
+    });
+    var ch = o.a[i] !== null && o.b[i] !== null ? o.changeOf(o.b[i], o.a[i]) : null;
+    if (ch !== null) svg.appendChild(s('text', { x: cx, y: y(Math.max(o.a[i], o.b[i])) - 6, 'text-anchor': 'middle', style: 'font-weight:700;fill:' + (o.good(ch) ? 'var(--ok)' : ch === 0 ? 'var(--muted)' : 'var(--bad)') }, (ch > 0 ? '+' : '') + ch.toFixed(1) + (o.rate ? '' : '%')));
+    svg.appendChild(s('text', { x: cx, y: H - 6, 'text-anchor': 'middle' }, g));
+  });
+  box.appendChild(svg); tip = tipFor(box);
+}
+/** Single bars, one per year. part[i] = true draws a lighter bar (part year). */
+function barChart(box, o) {
+  var W = widthOf(box), H = 190, L = 42, R = 8, T = 18, B = 24;
+  var vals = o.values.filter(function (v) { return v !== null; });
+  if (!vals.length) { box.appendChild(h('div', { cls: 'muted small', style: 'padding:40px 0;text-align:center', text: 'Not entered yet' })); return; }
+  var hi = niceMax(Math.max.apply(null, vals) * 1.15), y = scaleY(0, hi, T, H - B);
+  var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H });
+  axisY(svg, [0, hi / 2, hi], y, L, W - R, o.short);
+  var gw = (W - L - R) / o.labels.length, bw = Math.min(40, gw * 0.6), tip = null;
+  o.labels.forEach(function (lb, i) {
+    var cx = L + gw * i + gw / 2, v = o.values[i];
+    svg.appendChild(s('text', { x: cx, y: H - 6, 'text-anchor': 'middle' }, W < 360 ? "'" + String(lb).slice(2) : lb));
+    if (v === null) return;
+    var r = s('rect', { x: cx - bw / 2, y: y(v), width: bw, height: Math.max(0, y(0) - y(v)), rx: 3, fill: o.flag && o.flag[i] ? 'var(--bad)' : 'var(--c26)', opacity: o.part && o.part[i] ? 0.45 : 1 });
+    r.addEventListener('pointermove', function () { showTip(tip, box, cx * (box.clientWidth || W) / W, y(v) * (box.clientWidth || W) / W, [String(lb), o.fmt(v)].concat(o.notes && o.notes[i] ? [o.notes[i]] : [])); });
+    r.addEventListener('pointerleave', function () { tip.hidden = true; });
+    svg.appendChild(r);
+    if (W >= 330) svg.appendChild(s('text', { x: cx, y: y(v) - 4, 'text-anchor': 'middle' }, o.short(v)));
+  });
+  box.appendChild(svg); tip = tipFor(box);
+}
+function changeFn(m) { return m.kind === 'rate' ? function (b, a) { return b - a; } : function (b, a) { return a ? (b - a) / a * 100 : null; }; }
+function changeText(m) { var f = changeFn(m); return function (b, a) { var c = f(b, a); return c === null ? '' : 'Change: ' + (c > 0 ? '+' : '') + c.toFixed(1) + (m.kind === 'rate' ? ' pts' : '%'); }; }
+function heatColor(good, strength) { return good ? 'rgba(22,163,74,' + (0.12 + strength * 0.45).toFixed(2) + ')' : 'rgba(220,38,38,' + (0.12 + strength * 0.45).toFixed(2) + ')'; }
+
+/* ============================ DASHBOARD ============================ */
+function ensurePeriod() {
+  if (!S.year) { var lm = latestMonth(); S.year = lm.y; S.month = lm.m; S.quarter = Math.ceil(lm.m / 3); }
+}
+function periodMonths() {
+  if (S.view === 'month') return [S.month];
+  if (S.view === 'quarter') return range(S.quarter * 3 - 2, S.quarter * 3);
+  if (S.view === 'year') return range(1, 12);
+  // YoY: year to date = up to the latest month with data in that year
+  var lm = latestMonth(); return range(1, S.year === lm.y ? lm.m : 12);
+}
+function shownMeasures(months) {
+  return measures().filter(function (m) { return inGroup(m, S.group) && (agg(m, S.year, months) || agg(m, S.year - 1, months) || (months.length === 12 && (annAgg(m, S.year) || annAgg(m, S.year - 1)))); });
+}
+function tileFor(m, y, months) {
+  var c = compare(m, y, months);
+  var cur = c.cur || (months.length === 12 ? annAgg(m, y) : null);
+  var ch = change(m, cur, c.prev), f = fmtOf(m);
+  var t = h('div', { cls: 'tile', id: 'tile-' + m.id },
+    h('div', { cls: 'l', text: m.label }),
+    h('div', { cls: 'v', text: cur ? f(cur.value) : '—' }),
+    h('div', { cls: 'c ' + (ch === null ? 'flat' : ch === 0 ? 'flat' : isGood(m, ch) ? 'up' : 'down'), text: ch === null ? (cur ? (c.note || 'no figure for last year') : 'not entered') : fmtChange(m, ch) + ' vs ' + f(c.prev.value) }));
+  var notes = [];
+  if (cur && cur.n && months.length > 1 && cur.n < months.length) notes.push(cur.n + ' of ' + months.length + ' months entered');
+  if (cur && cur.src === 'annual') notes.push('yearly total only');
+  if (c.prev && c.note) notes.push(c.note);
+  var tg = m.target && targets()[m.target];
+  if (tg && cur && m.kind !== 'rate') { var full = Number(tg) * (cur.n || months.length); notes.push('target ' + f(full) + ' · ' + Math.round(cur.value / full * 100) + '%'); }
+  if (notes.length) t.appendChild(h('div', { cls: 'n', text: notes.join(' · ') }));
+  return t;
+}
+function leadLine(y, months) {
+  var d = byId('deliveries'), o = byId('opd'), r = byId('lscs_rate');
+  var cd = compare(d, y, months), co = compare(o, y, months), cr = compare(r, y, months);
+  var bits = [];
+  function part(m, c, name) {
+    if (!c.cur) return;
+    var ch = change(m, c.cur, c.prev);
+    bits.push(name + ' ' + fmtOf(m)(c.cur.value) + (ch === null ? '' : ' (' + (ch >= 0 ? 'up ' : 'down ') + Math.abs(ch).toFixed(1) + (m.kind === 'rate' ? ' pts' : '%') + ')'));
+  }
+  part(d, cd, 'deliveries'); part(o, co, 'OPD'); part(r, cr, 'LSCS rate');
+  if (!bits.length) return 'Nothing entered for ' + periodName(y, months) + ' yet.';
+  return periodName(y, months) + ' against the same ' + (months.length === 1 ? 'month' : 'period') + ' last year: ' + bits.join(', ') + '.';
+}
+function dashTab(sec) {
+  ensurePeriod();
+  var years = allYears();
+  var ctrl = h('div', { cls: 'card noprint' },
+    h('div', { cls: 'row' },
+      seg([['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year'], ['yoy', 'YoY']], S.view, function (v) { S.view = v; render(); }),
+      h('span', { cls: 'spacer' }),
+      S.view === 'month' ? select(MON.map(function (m, i) { return [i + 1, m]; }), S.month, function (v) { S.month = Number(v); render(); }, 'Month') : null,
+      S.view === 'quarter' ? select([[1, 'Q1 Jan–Mar'], [2, 'Q2 Apr–Jun'], [3, 'Q3 Jul–Sep'], [4, 'Q4 Oct–Dec']], S.quarter, function (v) { S.quarter = Number(v); render(); }, 'Quarter') : null,
+      select(years.slice().reverse().map(function (y) { return [y, y]; }), S.year, function (v) { S.year = Number(v); render(); }, 'Year')),
+    h('div', { cls: 'chips', style: 'margin-top:10px' }, GROUPS.map(function (g) {
+      return h('button', { cls: 'chip' + (S.group === g ? ' on' : ''), 'aria-pressed': S.group === g ? 'true' : 'false', text: g === 'Key' ? 'Key measures' : g, on: { click: function () { S.group = g; render(); } } });
+    })));
+  sec.appendChild(ctrl);
+  var months = periodMonths(), y = S.year;
+  sec.appendChild(h('p', { cls: 'lead', id: 'lead', text: leadLine(y, months) }));
+  var list = shownMeasures(months);
+  sec.appendChild(h('div', { cls: 'sub', style: 'margin:6px 0 10px', text: (S.view === 'yoy' ? 'Year to date, ' : '') + periodName(y, months) + ' against ' + periodName(y - 1, months) + '. Green is better, red is worse. Only months entered in both years are compared.' }));
+  var tiles = h('div', { cls: 'tiles', id: 'tiles' }); list.forEach(function (m) { tiles.appendChild(tileFor(m, y, months)); });
+  sec.appendChild(tiles);
+  if (!list.length) sec.appendChild(h('div', { cls: 'card', text: 'Nothing entered for this period yet. Use Enter monthly to add numbers.' }));
+  var key = h('div', { cls: 'key' }, h('span', null, h('i', { style: 'background:var(--c25)' }), String(y - 1)), h('span', null, h('i', { style: 'background:var(--c26)' }), String(y)));
+  if (S.view === 'month') { sec.appendChild(monthCharts(list, y, key)); sec.appendChild(heatCard(y)); }
+  if (S.view === 'quarter') sec.appendChild(quarterCharts(list, y, key));
+  if (S.view === 'year') sec.appendChild(yearCharts(list, y));
+  if (S.view === 'yoy') { sec.appendChild(ytdCharts(list, y, key)); sec.appendChild(heatCard(y)); }
+}
+function monthSeries(m, y) { var o = []; for (var i = 1; i <= 12; i++) { var a = agg(m, y, [i]); o.push(a ? a.value : null); } return o; }
+function cardWithChart(id, title, sub, draw) {
+  var box = chartBox(title);
+  var card = h('div', { cls: 'card', id: id, style: 'margin:0' }, h('h3', { text: title }), sub ? h('p', { cls: 'sub', style: 'margin:2px 0 6px', text: sub }) : null, box);
+  setTimeout(function () { box.replaceChildren(); draw(box); }, 0);
+  return card;
+}
+function monthCharts(list, y, key) {
+  var wrap = h('div', { cls: 'card' }, h('h2', { text: 'Month by month: ' + y + ' against ' + (y - 1) }), h('p', { cls: 'sub', text: 'Each measure has its own scale. Point at a chart to see a month.' }), key);
+  var g = h('div', { cls: 'grid' });
+  list.forEach(function (m) {
+    var a = monthSeries(m, y - 1), b = monthSeries(m, y), tg = m.target && targets()[m.target];
+    var missing = []; for (var i = 0; i < 12; i++) if (b[i] === null && a[i] !== null) missing.push(MON[i]);
+    g.appendChild(cardWithChart('m-' + m.id, m.label, missing.length && missing.length < 12 ? 'Not entered in ' + y + ': ' + missing.join(', ') : '', function (box) {
+      lineChart(box, { labels: MON, tipLabels: MON.map(function (x) { return x; }), series: [{ name: String(y - 1), color: 'var(--c25)', values: a }, { name: String(y), color: 'var(--c26)', values: b, bold: true }],
+        fmt: fmtOf(m), short: fmtShort(m), changeOf: changeText(m), target: tg && m.kind !== 'rate' ? Number(tg) : null });
+    }));
+  });
+  wrap.appendChild(g); return wrap;
+}
+function quarterCharts(list, y, key) {
+  var wrap = h('div', { cls: 'card' }, h('h2', { text: 'Quarter by quarter: ' + y + ' against ' + (y - 1) }), h('p', { cls: 'sub', text: 'Each pair is the same quarter in both years, with the change printed above. A quarter counts only when all three months are entered in both years.' }), key);
+  var g = h('div', { cls: 'grid' });
+  list.forEach(function (m) {
+    var a = [], b = [];
+    [1, 2, 3, 4].forEach(function (q) {
+      var ms = range(q * 3 - 2, q * 3), ca = agg(m, y - 1, ms), cb = agg(m, y, ms);
+      a.push(ca && ca.n === 3 ? ca.value : null); b.push(cb && cb.n === 3 ? cb.value : null);
+    });
+    g.appendChild(cardWithChart('q-' + m.id, m.label, '', function (box) {
+      pairChart(box, { groups: ['Q1', 'Q2', 'Q3', 'Q4'], a: a, b: b, aName: String(y - 1), bName: String(y), fmt: fmtOf(m), short: fmtShort(m), changeOf: changeFn(m), good: function (c) { return isGood(m, c); }, rate: m.kind === 'rate' });
+    }));
+  });
+  wrap.appendChild(g); return wrap;
+}
+function yearCharts(list, y) {
+  var wrap = h('div', { cls: 'card' }, h('h2', { text: 'Year by year since ' + FIRST_YEAR }), h('p', { cls: 'sub', text: 'Whole years only. A lighter bar is a year with fewer than 12 months entered. Old years with only a yearly total show that total.' }));
+  var g = h('div', { cls: 'grid' }), ys = range(FIRST_YEAR, y);
+  list.forEach(function (m) {
+    var vals = [], part = [], notes = [];
+    ys.forEach(function (yy) { var a = yearAgg(m, yy); vals.push(a ? a.value : null); part.push(!!(a && a.n < 12)); notes.push(a ? (a.src === 'annual' ? 'yearly total' : a.n + ' months entered') : ''); });
+    g.appendChild(cardWithChart('y-' + m.id, m.label, '', function (box) { barChart(box, { labels: ys, values: vals, part: part, notes: notes, fmt: fmtOf(m), short: fmtShort(m) }); }));
+  });
+  wrap.appendChild(g); return wrap;
+}
+function ytdCharts(list, y, key) {
+  var wrap = h('div', { cls: 'card' }, h('h2', { text: 'Running total through the year' }), h('p', { cls: 'sub', text: 'Each line adds up month by month, so the gap between the lines is how far ahead or behind last year you are. Rates show the rate so far.' }), key);
+  var g = h('div', { cls: 'grid' });
+  list.forEach(function (m) {
+    function run(yy) { var o = []; for (var i = 1; i <= 12; i++) { var a = agg(m, yy, range(1, i)); o.push(a && monthsWithData(m, yy).indexOf(i) >= 0 ? a.value : null); } return o; }
+    var a = run(y - 1), b = run(y);
+    g.appendChild(cardWithChart('r-' + m.id, m.label, '', function (box) {
+      lineChart(box, { labels: MON, series: [{ name: String(y - 1), color: 'var(--c25)', values: a }, { name: String(y), color: 'var(--c26)', values: b, bold: true }], fmt: fmtOf(m), short: fmtShort(m), changeOf: changeText(m), zero: m.kind !== 'rate' });
+    }));
+  });
+  wrap.appendChild(g); return wrap;
+}
+function heatCard(y) {
+  var ms = measures().filter(function (m) { return inGroup(m, S.group === 'Key' ? 'All' : S.group) && monthsWithData(m, y).length && monthsWithData(m, y - 1).length; });
+  var card = h('div', { cls: 'card', id: 'heat' }, h('h2', { text: 'YoY by month at a glance' }),
+    h('p', { cls: 'sub', text: 'Each cell is the ' + y + ' month against the same month of ' + (y - 1) + '. Green is better, red is worse; for LSCS rate, lower shows as green.' }));
+  if (!ms.length) { card.appendChild(h('p', { cls: 'muted', text: 'Needs months entered in both years.' })); return card; }
+  var tbl = h('table', { cls: 't heat' }), tr = h('tr', null, h('th', { text: 'Measure' }));
+  MON.forEach(function (x) { tr.appendChild(h('th', { text: x })); }); tr.appendChild(h('th', { text: 'Year' }));
+  tbl.appendChild(h('thead', null, tr));
+  var tb = h('tbody');
+  ms.forEach(function (m) {
+    var row = h('tr', null, h('td', { text: m.label })), f = fmtOf(m);
+    for (var i = 1; i <= 13; i++) {
+      var c = i <= 12 ? compare(m, y, [i]) : compare(m, y, range(1, 12)), ch = change(m, c.cur, c.prev);
+      var td = h('td', { cls: 'h' });
+      if (ch === null) td.textContent = '—';
+      else {
+        td.textContent = (ch > 0 ? '+' : '') + ch.toFixed(m.kind === 'rate' ? 1 : 0) + (m.kind === 'rate' ? '' : '%');
+        td.style.background = ch === 0 ? '' : heatColor(isGood(m, ch), Math.min(1, Math.abs(ch) / (m.kind === 'rate' ? 10 : 30)));
+        td.title = (i <= 12 ? MON[i - 1] : 'Year') + ': ' + f(c.prev.value) + ' → ' + f(c.cur.value);
+      }
+      row.appendChild(td);
+    }
+    tb.appendChild(row);
+  });
+  tbl.appendChild(tb); card.appendChild(h('div', { cls: 'tw' }, tbl));
+  return card;
+}
+
+/* ============================ ENTRY ============================ */
+var entryYear = null;
+function cellInput(k, opts) {
+  opts = opts || {};
+  var v = raw(k), td = h('td', { cls: 'in', 'data-k': k });
+  var inp = h('input', { type: 'text', inputmode: 'decimal', value: v === null ? '' : String(v), 'aria-label': opts.label || k, disabled: !canEdit() });
+  inp.addEventListener('change', function () {
+    var t = inp.value.replace(/,/g, '').trim();
+    if (t !== '' && !(isFinite(Number(t)) && Number(t) >= 0)) { td.classList.add('err'); toast('Numbers only, 0 or more.'); return; }
+    var nv = t === '' ? '' : String(Math.round(Number(t) * 100) / 100);
+    var cur = raw(k); if ((cur === null ? '' : String(cur)) === nv) { td.classList.remove('err'); return; }
+    queue(k, nv); td.classList.remove('err', 'done'); if (S.mode === 'sheet') td.classList.add('pend'); else { td.classList.add('done'); setTimeout(function () { td.classList.remove('done'); }, 1200); }
+    if (opts.onchange) opts.onchange();
+  });
+  inp.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    var col = Array.prototype.indexOf.call(td.parentNode.children, td), row = td.parentNode;
+    var next = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+    if (next && next.children[col] && next.children[col].querySelector('input')) { e.preventDefault(); inp.dispatchEvent(new Event('change')); next.children[col].querySelector('input').focus(); }
+  });
+  td.appendChild(inp);
+  if (Object.prototype.hasOwnProperty.call(S.outbox, k)) td.classList.add(S.fail ? 'err' : 'pend');
+  var c = S.cells[k]; if (c && c.by) td.title = 'Last saved by ' + c.by + ' on ' + c.on;
+  return td;
+}
+function yearSelect(val, on) { return select(allYears().concat([new Date().getFullYear() + 1]).filter(function (v, i, a) { return a.indexOf(v) === i; }).reverse().map(function (y) { return [y, y]; }), val, on, 'Year'); }
+function liveTotals(tr, fn) { tr.setAttribute('data-live', ''); tr.addEventListener('refresh', fn); fn(); }
+function entryTab(sec) {
+  ensurePeriod(); if (!entryYear) entryYear = S.year;
+  var y = entryYear, fields = entryFields();
+  sec.appendChild(h('div', { cls: 'card' },
+    h('div', { cls: 'row' }, h('h2', { text: 'Monthly numbers' }), h('span', { cls: 'spacer' }), yearSelect(y, function (v) { entryYear = Number(v); render(); })),
+    h('p', { cls: 'sub', text: canEdit() ? 'Type a number and move on: each one saves by itself. Yellow is saving, red is not saved yet. Revenue is in ₹ lakhs. If Total del is left empty, Normal + LSCS is used.' : 'You can view these numbers. Ask the admin if you need to enter them.' })));
+  var tbl = h('table', { cls: 't' }), hr = h('tr', null, h('th', { text: 'Month' }));
+  fields.forEach(function (f) { hr.appendChild(h('th', { text: f.label })); });
+  hr.appendChild(h('th', { text: 'Deliveries' })); hr.appendChild(h('th', { text: 'LSCS %' }));
+  tbl.appendChild(h('thead', null, hr));
+  var tb = h('tbody'), del = byId('deliveries'), lr = byId('lscs_rate');
+  for (var m = 1; m <= 12; m++) (function (m) {
+    var tr = h('tr', null, h('td', { text: MON[m - 1] + ' ' + y }));
+    var dc = h('td'), lc = h('td');
+    fields.forEach(function (f) { tr.appendChild(cellInput('m|' + y + '|' + m + '|' + f.key, { label: f.label + ' ' + MON[m - 1], onchange: paint })); });
+    function paint() { var d = agg(del, y, [m]), r = agg(lr, y, [m]); dc.textContent = d ? fmtCount(d.value) : '—'; lc.textContent = r ? fmtRate(r.value) : '—'; }
+    tr.appendChild(dc); tr.appendChild(lc); liveTotals(tr, paint);
+    tb.appendChild(tr);
+  })(m);
+  var tot = h('tr', { cls: 'tot' });
+  liveTotals(tot, function () {
+    tot.replaceChildren(h('td', { text: 'Year total' }));
+    fields.forEach(function (f) { var s2 = 0, n = 0; for (var i = 1; i <= 12; i++) { var v = mv(y, i, f.key); if (v !== null) { s2 += v; n++; } } tot.appendChild(h('td', { text: n ? (f.unit === 'lakhs' ? fmtMoney(s2) : fmtCount(s2)) : '—' })); });
+    var d = yearAgg(del, y), r = agg(lr, y, range(1, 12)); tot.appendChild(h('td', { text: d ? fmtCount(d.value) : '—' })); tot.appendChild(h('td', { text: r ? fmtRate(r.value) : '—' }));
+  });
+  tb.appendChild(tot); tbl.appendChild(tb);
+  sec.appendChild(h('div', { cls: 'card tw' }, tbl));
+}
+function procTab(sec) {
+  ensurePeriod(); if (!entryYear) entryYear = S.year;
+  var y = entryYear;
+  sec.appendChild(h('div', { cls: 'card' },
+    h('div', { cls: 'row' }, h('h2', { text: 'IVF, IUI and follicular study' }), h('span', { cls: 'spacer' }), yearSelect(y, function (v) { entryYear = Number(v); render(); })),
+    h('p', { cls: 'sub', text: 'Enter cycles and how many conceived each month. The pregnancy rate is conceived ÷ cycles.' })));
+  var tbl = h('table', { cls: 't' }), hr = h('tr', null, h('th', { text: 'Month' }));
+  PROC.forEach(function (f) { hr.appendChild(h('th', { text: f.label })); });
+  ['IVF %', 'IUI %', 'FS %'].forEach(function (t) { hr.appendChild(h('th', { text: t })); });
+  tbl.appendChild(h('thead', null, hr));
+  var tb = h('tbody');
+  for (var m = 1; m <= 12; m++) (function (m) {
+    var tr = h('tr', null, h('td', { text: MON[m - 1] + ' ' + y })), rc = [h('td'), h('td'), h('td')];
+    PROC.forEach(function (f) { tr.appendChild(cellInput('pm|' + y + '|' + m + '|' + f.key, { label: f.label + ' ' + MON[m - 1], onchange: paint })); });
+    function paint() { ['ivf_rate', 'iui_rate', 'fol_rate'].forEach(function (id, i) { var a = agg(byId(id), y, [m]); rc[i].textContent = a ? fmtRate(a.value) : '—'; }); }
+    rc.forEach(function (c) { tr.appendChild(c); }); liveTotals(tr, paint); tb.appendChild(tr);
+  })(m);
+  var tot = h('tr', { cls: 'tot' });
+  liveTotals(tot, function () {
+    tot.replaceChildren(h('td', { text: 'Year total' }));
+    PROC.forEach(function (f) { var s2 = 0, n = 0; for (var i = 1; i <= 12; i++) { var v = pmv(y, i, f.key); if (v !== null) { s2 += v; n++; } } tot.appendChild(h('td', { text: n ? fmtCount(s2) : '—' })); });
+    ['ivf_rate', 'iui_rate', 'fol_rate'].forEach(function (id) { var a = yearAgg(byId(id), y); tot.appendChild(h('td', { text: a ? fmtRate(a.value) : '—' })); });
+  });
+  tb.appendChild(tot); tbl.appendChild(tb);
+  sec.appendChild(h('div', { cls: 'card tw' }, tbl));
+}
+function legacyTab(sec) {
+  var years = range(FIRST_YEAR, new Date().getFullYear());
+  var fields = [{ key: 'opd', label: 'OPD' }, { key: 'usg', label: 'USG' }, { key: 'total_del', label: 'Total del' }, { key: 'normal', label: 'Normal' }, { key: 'lscs', label: 'LSCS' }, { key: 'lap', label: 'Laparoscopy' }, { key: 'rev', label: 'Revenue (₹ L)' }]
+    .concat(customFields().map(function (f) { return { key: f.key, label: f.label }; }));
+  sec.appendChild(h('div', { cls: 'card' }, h('h2', { text: 'Old years: yearly totals' }),
+    h('p', { cls: 'sub', text: 'Only for years where you don\'t have month-by-month numbers. These show in the Year view as whole years and are never split into months. When a year has monthly numbers, those are used instead.' })));
+  function table(title, fl, pre) {
+    var tbl = h('table', { cls: 't' }), hr = h('tr', null, h('th', { text: 'Year' }));
+    fl.forEach(function (f) { hr.appendChild(h('th', { text: f.label })); }); tbl.appendChild(h('thead', null, hr));
+    var tb = h('tbody');
+    years.forEach(function (y) { var tr = h('tr', null, h('td', { text: String(y) })); fl.forEach(function (f) { tr.appendChild(cellInput(pre + '|' + y + '|' + f.key, { label: f.label + ' ' + y })); }); tb.appendChild(tr); });
+    tbl.appendChild(tb); sec.appendChild(h('div', { cls: 'card tw' }, h('h3', { text: title, style: 'margin-bottom:8px' }), tbl));
+  }
+  table('Hospital', fields, 'a');
+  table('IVF, IUI and follicular study', PROC, 'pa');
+}
+
+/* ============================ FORECAST ============================ */
+function forecast(y, m) {
+  var ly = deliveries(y - 1, m), d = new Date(y, m - 1 - 4, 1), usg = mv(d.getFullYear(), d.getMonth() + 1, 'usg');
+  var u = usg !== null ? usg * 1.1 : null;
+  if (ly === null && u === null) return null;
+  return { value: ly !== null && u !== null ? (ly + u) / 2 : (ly !== null ? ly : u), ly: ly, usg: usg, usgMonth: MON[d.getMonth()] + ' ' + d.getFullYear() };
+}
+function forecastTab(sec) {
+  var lm = latestMonth(), rows = [];
+  for (var i = -11; i <= 4; i++) { var d = new Date(lm.y, lm.m - 1 + i, 1); rows.push({ y: d.getFullYear(), m: d.getMonth() + 1 }); }
+  sec.appendChild(h('div', { cls: 'card' }, h('h2', { text: 'Delivery forecast' }),
+    h('p', { cls: 'sub', text: 'Forecast = average of the same month last year and the USG count four months earlier × 1.1 (the same rule as your old page). Grey bars are the forecast, blue bars are what happened.' })));
+  var past = rows.filter(function (r) { return r.y * 100 + r.m <= lm.y * 100 + lm.m; }).slice(-12);
+  sec.appendChild(cardWithChart('fc-chart', 'Forecast against actual', '', function (box) {
+    pairChart(box, { groups: past.map(function (r) { return MON[r.m - 1]; }), a: past.map(function (r) { var f = forecast(r.y, r.m); return f ? Math.round(f.value) : null; }), b: past.map(function (r) { return deliveries(r.y, r.m); }), aName: 'forecast', bName: 'actual', fmt: fmtCount, short: fmtShort({ kind: 'count' }), changeOf: function (b, a) { return a ? (b - a) / a * 100 : null; }, good: function (c) { return Math.abs(c) < 10; } });
+  }));
+  var tbl = h('table', { cls: 't' }, h('thead', null, h('tr', null, ['Month', 'USG 4 months back', 'Same month last year', 'Forecast', 'Actual', 'Difference'].map(function (t) { return h('th', { text: t }); }))));
+  var tb = h('tbody');
+  rows.forEach(function (r) {
+    var f = forecast(r.y, r.m), a = deliveries(r.y, r.m), diff = f && a !== null ? (a - f.value) / f.value * 100 : null;
+    var future = r.y * 100 + r.m > lm.y * 100 + lm.m;
+    tb.appendChild(h('tr', null, h('td', { text: MON[r.m - 1] + ' ' + r.y + (future ? ' (ahead)' : '') }), h('td', { text: f && f.usg !== null ? fmtCount(f.usg) + ' (' + f.usgMonth + ')' : '—' }), h('td', { text: f && f.ly !== null ? fmtCount(f.ly) : '—' }),
+      h('td', { text: f ? fmtCount(f.value) : '—', style: 'font-weight:600' }), h('td', { text: a !== null ? fmtCount(a) : '—' }),
+      h('td', { cls: diff === null ? '' : Math.abs(diff) < 10 ? 'up' : 'down', text: diff === null ? '—' : (diff > 0 ? '+' : '') + diff.toFixed(1) + '%' })));
+  });
+  tbl.appendChild(tb); sec.appendChild(h('div', { cls: 'card tw' }, tbl));
+}
+
+/* ============================ REPORTS ============================ */
+function reportTab(sec) {
+  ensurePeriod();
+  var years = allYears();
+  sec.appendChild(h('div', { cls: 'card noprint' },
+    h('div', { cls: 'row' }, seg([['month', 'Monthly'], ['quarter', 'Quarterly'], ['year', 'Annual']], S.rptType, function (v) { S.rptType = v; render(); }),
+      h('span', { cls: 'spacer' }),
+      S.rptType === 'month' ? select(MON.map(function (m, i) { return [i + 1, m]; }), S.month, function (v) { S.month = Number(v); render(); }, 'Month') : null,
+      S.rptType === 'quarter' ? select([[1, 'Q1'], [2, 'Q2'], [3, 'Q3'], [4, 'Q4']], S.quarter, function (v) { S.quarter = Number(v); render(); }, 'Quarter') : null,
+      select(years.slice().reverse().map(function (y) { return [y, y]; }), S.year, function (v) { S.year = Number(v); render(); }, 'Year')),
+    h('div', { cls: 'row', style: 'margin-top:10px' },
+      h('button', { cls: 'b pri', text: 'Print or save as PDF', on: { click: function () { window.print(); } } }),
+      h('button', { cls: 'b', text: 'Download CSV', on: { click: function () { downloadCsv(rows, name); } } }))));
+  var y = S.year, months = S.rptType === 'month' ? [S.month] : S.rptType === 'quarter' ? range(S.quarter * 3 - 2, S.quarter * 3) : range(1, 12);
+  var name = 'Care & Cure ' + (S.rptType === 'month' ? 'monthly' : S.rptType === 'quarter' ? 'quarterly' : 'annual') + ' report, ' + periodName(y, months);
+  var rep = h('div', { cls: 'card', id: 'report' }, h('h2', { text: name }), h('p', { cls: 'lead', text: leadLine(y, months) }),
+    h('p', { cls: 'sub', text: 'Against ' + periodName(y - 1, months) + '. Printed ' + new Date().toLocaleDateString('en-IN') + (S.user ? ' by ' + S.user.name : '') + '.' }));
+  var ms = measures().filter(function (m) { return agg(m, y, months) || (months.length === 12 && annAgg(m, y)); });
+  var tiles = h('div', { cls: 'tiles' }); ms.slice(0, 8).forEach(function (m) { tiles.appendChild(tileFor(m, y, months)); }); rep.appendChild(tiles);
+  var rows = [['Measure', periodName(y, months), periodName(y - 1, months), 'Change']];
+  var tbl = h('table', { cls: 't', style: 'margin-top:12px' }, h('thead', null, h('tr', null, rows[0].map(function (t) { return h('th', { text: t }); }))));
+  var tb = h('tbody');
+  ms.forEach(function (m) {
+    var c = compare(m, y, months), cur = c.cur || annAgg(m, y), ch = change(m, cur, c.prev), f = fmtOf(m);
+    rows.push([m.label, cur ? f(cur.value) : '', c.prev ? f(c.prev.value) : '', ch === null ? '' : fmtChange(m, ch)]);
+    tb.appendChild(h('tr', null, h('td', { text: m.label }), h('td', { text: cur ? f(cur.value) : '—' }), h('td', { text: c.prev ? f(c.prev.value) : '—' }),
+      h('td', { cls: ch === null || ch === 0 ? 'flat' : isGood(m, ch) ? 'up' : 'down', text: ch === null ? (c.note || '—') : fmtChange(m, ch) })));
+  });
+  tbl.appendChild(tb); rep.appendChild(h('div', { cls: 'tw' }, tbl));
+  sec.appendChild(rep);
+  if (S.rptType === 'month') sec.appendChild(heatCard(y));
+  if (S.rptType !== 'month') {
+    var key = h('div', { cls: 'key' }, h('span', null, h('i', { style: 'background:var(--c25)' }), String(y - 1)), h('span', null, h('i', { style: 'background:var(--c26)' }), String(y)));
+    var main = ['opd', 'deliveries', 'lscs_rate', 'rev'].map(byId).filter(function (m) { return monthsWithData(m, y).length; });
+    sec.appendChild(S.rptType === 'quarter' ? quarterCharts(main, y, key) : monthCharts(main, y, key));
+  }
+}
+function csvCell(v) { v = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function downloadCsv(rows, name) {
+  var text = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\n');
+  var a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: name.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_') + '.csv' });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ============================ CHECKS ============================ */
+function runChecks() {
+  var out = [], years = allYears();
+  // 1. Copied months: 3 or more months in a row identical to the same months of another year
+  BASE.concat(PROC.map(function (p) { return { key: p.key, label: p.label, proc: true }; })).forEach(function (f) {
+    var get = function (y, m) { return f.proc ? pmv(y, m, f.key) : mv(y, m, f.key); };
+    years.forEach(function (ya) { years.forEach(function (yb) {
+      if (yb <= ya) return;
+      var run = [];
+      for (var m = 1; m <= 13; m++) {
+        var a = m <= 12 ? get(ya, m) : null, b = m <= 12 ? get(yb, m) : null;
+        if (a !== null && a === b && a > 1) run.push(m);
+        else { if (run.length >= 3) out.push({ bad: true, t: f.label + ': ' + MON[run[0] - 1] + '–' + MON[run[run.length - 1] - 1] + ' of ' + ya + ' and ' + yb + ' are exactly the same', d: 'This usually means one year was copied into the other. Please check the register.' }); run = []; }
+      }
+    }); });
+  });
+  // 2. Old yearly total that disagrees with 12 entered months
+  [['opd', 'OPD'], ['usg', 'USG'], ['total_del', 'Deliveries'], ['lap', 'Laparoscopy'], ['rev', 'Revenue']].forEach(function (p) {
+    years.forEach(function (y) {
+      var a = av(y, p[0]); if (a === null) return;
+      var m = p[0] === 'total_del' ? byId('deliveries') : byId(p[0]); var ms = monthsWithData(m, y);
+      if (ms.length === 12) { var s2 = agg(m, y, ms).value; if (Math.round(s2) !== Math.round(a)) out.push({ t: p[1] + ' ' + y + ': the old yearly total (' + fmtCount(a) + ') differs from the 12 months added up (' + fmtCount(s2) + ')', d: 'The months are used. You can clear the yearly total in Old years.' }); }
+    });
+  });
+  // 3. Yearly totals of two different measures that are identical
+  years.forEach(function (y) {
+    var vals = [['Laparoscopy', av(y, 'lap')], ['IVF cycles', pav(y, 'ivf')], ['IUI cycles', pav(y, 'iui')], ['Follicular study', pav(y, 'fol')], ['Deliveries', av(y, 'total_del')]].filter(function (x) { return x[1] !== null && x[1] > 10; });
+    for (var i = 0; i < vals.length; i++) for (var j = i + 1; j < vals.length; j++) if (vals[i][1] === vals[j][1]) out.push({ bad: true, t: y + ': ' + vals[i][0] + ' and ' + vals[j][0] + ' have the same yearly total (' + fmtCount(vals[i][1]) + ')', d: 'One of them was probably typed into the wrong row.' });
+  });
+  // 4. Gaps inside a year and split vs total mismatch, big jumps
+  var lm = latestMonth();
+  years.forEach(function (y) {
+    [['opd', 'OPD'], ['deliveries', 'Deliveries'], ['usg', 'USG'], ['lap', 'Laparoscopy'], ['rev', 'Revenue'], ['ivf', 'IVF cycles']].forEach(function (p) {
+      var m = byId(p[0]), ms = monthsWithData(m, y); if (!ms.length) return;
+      var last = y < lm.y ? 12 : (y === lm.y ? lm.m : 0), miss = range(1, last).filter(function (x) { return ms.indexOf(x) < 0; });
+      if (miss.length && miss.length < 12) out.push({ t: p[1] + ' ' + y + ': not entered for ' + miss.map(function (x) { return MON[x - 1]; }).join(', '), d: 'Comparisons leave these months out until they are entered.' });
+      var vals = ms.map(function (x) { return agg(m, y, [x]).value; }).sort(function (a, b) { return a - b; }), med = vals[Math.floor(vals.length / 2)];
+      if (ms.length >= 6 && m.kind !== 'rate') ms.forEach(function (x) { var v = agg(m, y, [x]).value; if (med && (v < med * 0.5 || v > med * 1.8)) out.push({ t: p[1] + ' ' + MON[x - 1] + ' ' + y + ' is ' + fmtOf(m)(v) + ', far from the usual ' + fmtOf(m)(med), d: 'Fine if it really happened; otherwise check the entry.' }); });
+    });
+    for (var mo = 1; mo <= 12; mo++) { var n = mv(y, mo, 'normal'), l = mv(y, mo, 'lscs'), t = mv(y, mo, 'total_del'); if (n !== null && l !== null && t !== null && n + l !== t) out.push({ t: 'Deliveries ' + MON[mo - 1] + ' ' + y + ': Normal + LSCS = ' + (n + l) + ' but Total del = ' + t, d: 'Total del is used for deliveries and Normal + LSCS for the LSCS rate. Please check which is right.' }); }
+  });
+  return out;
+}
+function checksTab(sec) {
+  var list = runChecks();
+  sec.appendChild(h('div', { cls: 'card' }, h('h2', { text: 'Data checks' }), h('p', { cls: 'sub', text: list.length ? list.length + ' things to look at. Red ones are the most likely mistakes.' : 'No problems found.' }),
+    list.sort(function (a, b) { return (b.bad ? 1 : 0) - (a.bad ? 1 : 0); }).map(function (c) { return h('div', { cls: 'check' + (c.bad ? ' bad' : '') }, h('b', { text: c.t }), h('span', { cls: 'small muted', text: c.d })); })));
+}
+
+/* ============================ SETTINGS ============================ */
+function settingsTab(sec) {
+  // Connection
+  var conn = h('div', { cls: 'card' }, h('h2', { text: 'Connection' }));
+  if (S.mode === 'local') {
+    conn.appendChild(h('p', { cls: 'sub', text: 'You are using the dashboard on this device only. Numbers stay in this browser until you connect the sheet.' }));
+    conn.appendChild(h('button', { cls: 'b pri', text: 'Connect the sheet', on: { click: function () { S.mode = ''; LS.del('mode'); render(); } } }));
+  } else {
+    conn.appendChild(h('p', { cls: 'sub', text: 'Signed in as ' + (S.user ? S.user.name + ' (' + S.user.role + ')' : '—') + '. The page checks the sheet for changes every 15 seconds.' }));
+    conn.appendChild(h('div', { cls: 'row' },
+      h('button', { cls: 'b', text: 'Check for changes now', on: { click: function () { pull(true).then(function () { toast('Up to date'); }); } } }),
+      h('button', { cls: 'b', text: 'Sign out', on: { click: function () {
+        if (outCount()) { toast('Some numbers are not saved yet. Wait for them first.'); return; }
+        api('logout').catch(function () {}); signedOut();
+      } } })));
+    var op = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'Current PIN' }), np = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'New PIN' }), pm = h('div', { cls: 'msg' });
+    conn.appendChild(h('div', { cls: 'row', style: 'margin-top:10px' }, op, np, h('button', { cls: 'b', text: 'Change my PIN', on: { click: function () {
+      api('changePin', { old_pin: op.value, new_pin: np.value }).then(function () { pm.className = 'msg o'; pm.textContent = 'PIN changed. Please sign in again.'; setTimeout(signedOut, 1500); }).catch(function (e) { pm.className = 'msg e'; pm.textContent = e.message; });
+    } } })));
+    conn.appendChild(pm);
+  }
+  sec.appendChild(conn);
+  // Users
+  if (S.mode === 'sheet' && isAdmin()) sec.appendChild(usersCard());
+  // Targets, currency, extra fields
+  if (isAdmin()) sec.appendChild(mastersCard());
+  // Backup
+  sec.appendChild(backupCard());
+  sec.appendChild(h('p', { cls: 'small muted', text: 'Care & Cure Hospital Dashboard ' + APP_VERSION }));
+}
+function saveMaster(key, value) {
+  if (S.mode === 'local') { S.masters[key] = value; persist(); toast('Saved on this device'); render(); return Promise.resolve(); }
+  return api('saveMaster', { key: key, value: value }).then(function (d) { S.masters = d.masters; persist(); toast('Saved'); render(); }, function (e) { showRed('Setting NOT saved: ' + e.message); setTimeout(hideRed, 8000); });
+}
+function usersCard() {
+  var card = h('div', { cls: 'card', id: 'users' }, h('h2', { text: 'People who can sign in' }), h('p', { cls: 'sub', text: 'admin: everything · entry: enter numbers · view: look only. Each person has their own mobile and PIN, and several can be signed in at once.' }));
+  var list = h('div', { text: 'Loading…' }); card.appendChild(list);
+  function draw(users) {
+    list.replaceChildren();
+    var tbl = h('table', { cls: 't' }, h('thead', null, h('tr', null, ['Name', 'Mobile', 'Role', 'Status', ''].map(function (t) { return h('th', { text: t }); }))));
+    var tb = h('tbody');
+    users.forEach(function (u) {
+      var role = select([['admin', 'admin'], ['entry', 'entry'], ['view', 'view']], u.role, function () {}, 'Role');
+      var st = select([['active', 'active'], ['inactive', 'inactive']], u.status, function () {}, 'Status');
+      var pin = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'new PIN (optional)', style: 'width:130px' });
+      tb.appendChild(h('tr', null, h('td', { text: u.name }), h('td', { text: u.phone }), h('td', null, role), h('td', null, st),
+        h('td', null, pin, h('button', { cls: 'b', text: 'Save', on: { click: function () {
+          api('saveUser', { user: { user_id: u.user_id, name: u.name, phone: u.phone, role: role.value, status: st.value, pin: pin.value } }).then(function (d) { toast('Saved'); draw(d); }).catch(function (e) { toast(e.message); });
+        } } }))));
+    });
+    tbl.appendChild(tb); list.appendChild(h('div', { cls: 'tw' }, tbl));
+    var nm = h('input', { type: 'text', placeholder: 'Name' }), ph = h('input', { type: 'tel', placeholder: 'Mobile' }), rl = select([['entry', 'entry'], ['view', 'view'], ['admin', 'admin']], 'entry', function () {}, 'Role'), pn = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'PIN' });
+    list.appendChild(h('div', { cls: 'row', style: 'margin-top:10px' }, nm, ph, rl, pn, h('button', { cls: 'b pri', text: 'Add person', on: { click: function () {
+      api('saveUser', { user: { name: nm.value, phone: ph.value, role: rl.value, status: 'active', pin: pn.value } }).then(function (d) { toast('Added'); draw(d); }).catch(function (e) { toast(e.message); });
+    } } })));
+  }
+  api('users').then(draw).catch(function (e) { list.textContent = e.message; });
+  return card;
+}
+function mastersCard() {
+  var tg = targets(), st = S.masters.settings || {};
+  var inD = h('input', { type: 'number', min: 0, value: tg.deliveries || '', placeholder: 'e.g. 160', style: 'width:110px' });
+  var inO = h('input', { type: 'number', min: 0, value: tg.opd || '', placeholder: 'e.g. 4000', style: 'width:110px' });
+  var inR = h('input', { type: 'number', min: 0, value: tg.rev || '', placeholder: '₹ lakhs', style: 'width:110px' });
+  var cur = select([['auto', 'Lakhs under 100, crores above'], ['lakhs', 'Always lakhs'], ['crores', 'Always crores']], st.currency || 'auto', function (v) { saveMaster('settings', Object.assign({}, st, { currency: v })); }, 'Money format');
+  var fl = customFields();
+  var fk = h('input', { type: 'text', placeholder: 'Name, e.g. Hysteroscopy' }), fu = select([['count', 'Count'], ['lakhs', '₹ lakhs']], 'count', function () {}, 'Unit');
+  return h('div', { cls: 'card' }, h('h2', { text: 'Targets and settings' }),
+    h('p', { cls: 'sub', text: 'Monthly targets show as a dashed line on the month charts and as a percentage on the tiles.' }),
+    h('div', { cls: 'row' }, h('span', { text: 'Deliveries per month' }), inD, h('span', { text: 'OPD per month' }), inO, h('span', { text: 'Revenue per month' }), inR,
+      h('button', { cls: 'b pri', text: 'Save targets', on: { click: function () { var o = {}; if (inD.value) o.deliveries = Number(inD.value); if (inO.value) o.opd = Number(inO.value); if (inR.value) o.rev = Number(inR.value); saveMaster('targets', o); } } })),
+    h('div', { cls: 'row', style: 'margin-top:12px' }, h('span', { text: 'Money format' }), cur),
+    h('h3', { text: 'Extra monthly fields', style: 'margin-top:16px' }),
+    h('p', { cls: 'sub', text: 'Add a service to count every month, such as hysteroscopy. It gets its own column in Enter monthly and its own chart.' }),
+    fl.length ? h('div', { cls: 'chips' }, fl.map(function (f) { return h('span', { cls: 'chip' }, f.label + ' ', h('button', { cls: 'b', style: 'min-height:0;padding:0 6px', 'aria-label': 'Remove ' + f.label, text: '×', on: { click: function () { if (confirm('Remove the field "' + f.label + '"? Numbers already entered stay in the sheet.')) saveMaster('fields', fl.filter(function (x) { return x.key !== f.key; })); } } })); })) : null,
+    h('div', { cls: 'row', style: 'margin-top:8px' }, fk, fu, h('button', { cls: 'b', text: 'Add field', on: { click: function () {
+      var label = fk.value.trim(); if (!label) return;
+      var key = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24); if (!/^[a-z]/.test(key)) key = 'x_' + key;
+      if (BASE.some(function (b) { return b.key === key; }) || fl.some(function (x) { return x.key === key; })) { toast('That field already exists.'); return; }
+      saveMaster('fields', fl.concat([{ key: key, label: label, unit: fu.value }]));
+    } } })));
+}
+function backupCard() {
+  var file = h('input', { type: 'file', accept: '.json,application/json', id: 'imp_f' }), msg = h('div', { cls: 'msg', id: 'imp_m' });
+  var go = h('button', { cls: 'b pri', id: 'imp_s', text: S.mode === 'local' ? 'Load backup' : 'Import into the sheet', disabled: !isAdmin() });
+  go.addEventListener('click', function () {
+    var f = file.files && file.files[0]; if (!f) { msg.className = 'msg e'; msg.textContent = 'Choose the backup file first.'; return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      var conv; try { conv = convertBackup(JSON.parse(rd.result)); } catch (e) { msg.className = 'msg e'; msg.textContent = 'This file could not be read: ' + e.message; return; }
+      importCells(conv, msg);
+    };
+    rd.readAsText(f);
+  });
+  return h('div', { cls: 'card' }, h('h2', { text: 'Backup and carry-over' }),
+    h('p', { cls: 'sub', text: 'Load a backup from your old dashboard (hospital_data_….json) or from this one. Old backups also hold the old sheet link: that is ignored. Numbers already entered in this app are kept.' }),
+    h('div', { cls: 'row' }, file, go), msg,
+    h('div', { cls: 'row', style: 'margin-top:12px' },
+      h('button', { cls: 'b', text: 'Download backup', on: { click: function () {
+        var cells = {}; Object.keys(S.cells).forEach(function (k) { if (S.cells[k].v !== '') cells[k] = S.cells[k].v; }); Object.keys(S.outbox).forEach(function (k) { cells[k] = S.outbox[k]; });
+        var a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'care-cure-dashboard', version: APP_VERSION, saved: new Date().toISOString(), cells: cells, masters: S.masters }, null, 1)], { type: 'application/json' })), download: 'hospital_dashboard_backup_' + new Date().toISOString().slice(0, 10) + '.json' });
+        document.body.appendChild(a); a.click(); a.remove();
+      } } }),
+      h('button', { cls: 'b', text: 'Download all months as CSV', on: { click: function () {
+        var ys = allYears(), fl = entryFields(), rows = [['year', 'month'].concat(fl.map(function (f) { return f.key; })).concat(PROC.map(function (p) { return p.key; }))];
+        ys.forEach(function (y) { for (var m = 1; m <= 12; m++) { var r = [y, m].concat(fl.map(function (f) { var v = mv(y, m, f.key); return v === null ? '' : v; })).concat(PROC.map(function (p) { var v = pmv(y, m, p.key); return v === null ? '' : v; })); if (r.slice(2).some(function (v) { return v !== ''; })) rows.push(r); } });
+        downloadCsv(rows, 'hospital_dashboard_months');
+      } } })));
+}
+/** Old dashboard backup or this app's backup → {cells:[{k,v}], masters}. */
+function convertBackup(d) {
+  var cells = [], masters = {};
+  if (d && d.app === 'care-cure-dashboard' && d.cells) {
+    Object.keys(d.cells).forEach(function (k) { cells.push({ k: k, v: String(d.cells[k]) }); });
+    return { cells: cells, masters: d.masters || {}, note: '' };
+  }
+  if (!d || typeof d !== 'object' || (!d.monthly && !d.annual && !d.procMonthly && !d.procAnnual)) throw new Error('not a dashboard backup');
+  var ok = function (v) { return v !== null && v !== undefined && v !== '' && isFinite(Number(v)) && Number(v) >= 0; };
+  var fkey = /^[a-z][a-z0-9_]{0,30}$/;
+  Object.keys(d.monthly || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; (d.monthly[y] || []).forEach(function (row, i) { if (!row || i > 11) return; Object.keys(row).forEach(function (f) { if (fkey.test(f) && ok(row[f])) cells.push({ k: 'm|' + y + '|' + (i + 1) + '|' + f, v: String(row[f]) }); }); }); });
+  Object.keys(d.annual || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; Object.keys(d.annual[y] || {}).forEach(function (f) { if (fkey.test(f) && ok(d.annual[y][f])) cells.push({ k: 'a|' + y + '|' + f, v: String(d.annual[y][f]) }); }); });
+  var pk = /^(ivf|iui|fol)(_c)?$/;
+  Object.keys(d.procMonthly || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; (d.procMonthly[y] || []).forEach(function (row, i) { if (!row || i > 11) return; Object.keys(row).forEach(function (f) { if (pk.test(f) && ok(row[f])) cells.push({ k: 'pm|' + y + '|' + (i + 1) + '|' + f, v: String(row[f]) }); }); }); });
+  Object.keys(d.procAnnual || {}).forEach(function (y) { if (!/^\d{4}$/.test(y)) return; Object.keys(d.procAnnual[y] || {}).forEach(function (f) { if (pk.test(f) && ok(d.procAnnual[y][f])) cells.push({ k: 'pa|' + y + '|' + f, v: String(d.procAnnual[y][f]) }); }); });
+  if (Array.isArray(d.customCats) && d.customCats.length) masters.fields = d.customCats.filter(function (c) { return c && fkey.test(c.key); }).map(function (c) { return { key: c.key, label: String(c.label || c.key).slice(0, 60), unit: c.unit === 'lakhs' ? 'lakhs' : 'count' }; });
+  if (d.settings && d.settings.currency) masters.settings = { currency: ['auto', 'lakhs', 'crores'].indexOf(d.settings.currency) >= 0 ? d.settings.currency : 'auto' };
+  var note = Array.isArray(d.cycles) && d.cycles.length ? d.cycles.length + ' single cycle records in the old file were not carried over (this dashboard counts cycles per month).' : '';
+  return { cells: cells, masters: masters, note: note };
+}
+function importCells(conv, msg) {
+  var cells = conv.cells;
+  if (!cells.length) { msg.className = 'msg e'; msg.textContent = 'The file has no numbers in it.'; return; }
+  if (S.mode === 'local') {
+    var kept = 0;
+    cells.forEach(function (c) { if (S.cells[c.k] && S.cells[c.k].by !== 'import' && S.cells[c.k].v !== '') { kept++; return; } S.cells[c.k] = { v: c.v, rv: 0, by: 'import', on: '' }; });
+    Object.keys(conv.masters).forEach(function (k) { if (!S.masters[k]) S.masters[k] = conv.masters[k]; });
+    persist(); msg.className = 'msg o'; msg.textContent = 'Loaded ' + (cells.length - kept) + ' numbers' + (kept ? ', kept ' + kept + ' you entered here' : '') + '. ' + conv.note;
+    S.year = null; return;
+  }
+  var done = 0, skipped = 0, i = 0;
+  msg.className = 'msg'; msg.textContent = 'Sending ' + cells.length + ' numbers…';
+  function next() {
+    if (i >= cells.length) {
+      var mk = Object.keys(conv.masters).filter(function (k) { return !S.masters[k]; });
+      var chain = Promise.resolve(); mk.forEach(function (k) { chain = chain.then(function () { return api('saveMaster', { key: k, value: conv.masters[k] }); }); });
+      return chain.then(function () { return pull(true); }).then(function () { msg.className = 'msg o'; msg.textContent = 'Imported ' + done + ' numbers' + (skipped ? ', kept ' + skipped + ' already entered in the app' : '') + '. ' + conv.note; S.year = null; });
+    }
+    var part = cells.slice(i, i + 500); i += 500;
+    return api('import', { cells: part }).then(function (d) { done += part.length - (d.skipped || []).length; skipped += (d.skipped || []).length; msg.textContent = 'Sent ' + Math.min(i, cells.length) + ' of ' + cells.length + '…'; return next(); });
+  }
+  next().catch(function (e) { msg.className = 'msg e'; msg.textContent = 'Import stopped: ' + e.message + ' Run it again: numbers already sent are not doubled.'; showRed('Import NOT finished: ' + e.message); setTimeout(hideRed, 10000); });
+}
+
+/* ============================ START ============================ */
+window.HD = { S: S, agg: agg, compare: compare, measures: measures, byId: byId, yearAgg: yearAgg, runChecks: runChecks, convertBackup: convertBackup, importCells: importCells, render: render, latestMonth: latestMonth, flush: flush, pull: pull };
+render();
+if (S.mode === 'sheet' && S.session) { pull(true).then(function () { if (outCount()) flush(); }); }
+if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+})();
+
+</script>
+</body>
+</html>
